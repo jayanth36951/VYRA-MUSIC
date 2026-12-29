@@ -7,6 +7,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
@@ -37,6 +40,7 @@ fun echomusicTheme(
   isMonochrome: Boolean = false,
   isNothingTheme: Boolean = false,
   isCyberpunkTheme: Boolean = false,
+  isIosTheme: Boolean = false,
   themeColor: Color = DefaultThemeColor,
   content: @Composable () -> Unit,
 ) {
@@ -68,13 +72,58 @@ fun echomusicTheme(
     }
 
   val useSystemDynamicColor =
-    !isNothingTheme &&
+    !isIosTheme &&
+      !isNothingTheme &&
       !isCyberpunkTheme &&
       !isMonochrome &&
       (themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
   val baseColorScheme =
-    if (isCyberpunkTheme) {
+    if (isIosTheme) {
+      if (darkTheme) {
+        darkColorScheme(
+          primary = themeColor,
+          onPrimary = Color.White,
+          secondary = themeColor,
+          onSecondary = Color.White,
+          tertiary = themeColor,
+          onTertiary = Color.White,
+          background = Color(0xFF000000),
+          onBackground = Color(0xFFFFFFFF),
+          surface = Color(0xFF1C1C1E),
+          onSurface = Color(0xFFFFFFFF),
+          surfaceVariant = Color(0xFF2C2C2E),
+          onSurfaceVariant = Color(0xFFAEAEB2),
+        ).copy(
+          surfaceContainerLowest = Color(0xFF000000),
+          surfaceContainerLow = Color(0xFF1C1C1E),
+          surfaceContainer = Color(0xFF2C2C2E),
+          surfaceContainerHigh = Color(0xFF3A3A3C),
+          surfaceContainerHighest = Color(0xFF48484A),
+        )
+      } else {
+        lightColorScheme(
+          primary = themeColor,
+          onPrimary = Color.White,
+          secondary = themeColor,
+          onSecondary = Color.White,
+          tertiary = themeColor,
+          onTertiary = Color.White,
+          background = Color(0xFFF2F2F7),
+          onBackground = Color(0xFF1C1C1E),
+          surface = Color.White,
+          onSurface = Color(0xFF1C1C1E),
+          surfaceVariant = Color(0xFFE5E5EA),
+          onSurfaceVariant = Color(0xFF636366),
+        ).copy(
+          surfaceContainerLowest = Color.White,
+          surfaceContainerLow = Color(0xFFF7F7FA),
+          surfaceContainer = Color(0xFFF2F2F7),
+          surfaceContainerHigh = Color(0xFFE5E5EA),
+          surfaceContainerHighest = Color(0xFFD1D1D6),
+        )
+      }
+    } else if (isCyberpunkTheme) {
       remember(darkTheme) { cyberpunkColorScheme(darkTheme) }
     } else if (isNothingTheme) {
       remember(darkTheme) { nothingColorScheme(darkTheme) }
@@ -106,8 +155,9 @@ fun echomusicTheme(
       isMonochrome,
       isNothingTheme,
       isCyberpunkTheme,
+      isIosTheme,
     ) {
-      if (!isNothingTheme && !isCyberpunkTheme && darkTheme && pureBlack) {
+      if (!isIosTheme && !isNothingTheme && !isCyberpunkTheme && darkTheme && pureBlack) {
         baseColorScheme.pureBlack(true)
       } else {
         baseColorScheme
@@ -124,10 +174,11 @@ fun echomusicTheme(
     }
 
   val activeTypography =
-    remember(isNothingTheme, isCyberpunkTheme, brandFont) {
+    remember(isIosTheme, isNothingTheme, isCyberpunkTheme, brandFont) {
       when {
         isCyberpunkTheme -> cyberpunkTypography()
         isNothingTheme -> nothingTypography()
+        isIosTheme -> getTypography(FontFamily.Default)
         else -> getTypography(brandFont)
       }
     }
@@ -136,9 +187,17 @@ fun echomusicTheme(
     when {
       isCyberpunkTheme -> remember { cyberpunkShapes() }
       isNothingTheme -> remember { nothingShapes() }
+      isIosTheme ->
+        MaterialTheme.shapes.copy(
+          extraSmall = RoundedCornerShape(10.dp),
+          small = RoundedCornerShape(14.dp),
+          medium = RoundedCornerShape(18.dp),
+          large = RoundedCornerShape(24.dp),
+          extraLarge = RoundedCornerShape(30.dp),
+        )
       else ->
         MaterialTheme.shapes.copy(
-          extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+          extraSmall = RoundedCornerShape(24.dp),
         )
     }
 

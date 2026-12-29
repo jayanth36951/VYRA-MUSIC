@@ -1984,13 +1984,13 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     ),
 
     // About Screen - Social & Support Links
-    SearchableSetting("Website", "Visit the Echo Music website", "About", "settings/about"),
-    SearchableSetting("Instagram", "Follow Echo Music on Instagram", "About", "settings/about"),
-    SearchableSetting("X (Twitter)", "Follow Echo Music on X", "About", "settings/about"),
+    SearchableSetting("Website", "Visit the VYRA Music website", "About", "settings/about"),
+    SearchableSetting("Instagram", "Follow VYRA Music on Instagram", "About", "settings/about"),
+    SearchableSetting("X (Twitter)", "Follow VYRA Music on X", "About", "settings/about"),
     SearchableSetting("Buy Me a Coffee", "Support the developer", "About", "settings/about"),
     SearchableSetting("Patreon", "Support the developer on Patreon", "About", "settings/about"),
     SearchableSetting("UPI", "Support the developer via UPI", "About", "settings/about"),
-    SearchableSetting("Discord", "Join the Echo Music community", "About", "settings/about"),
+    SearchableSetting("Discord", "Join the VYRA Music community", "About", "settings/about"),
   ) +
     listOf(
         SearchableSetting(
@@ -2679,12 +2679,6 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "View your listening history, top songs, and stats",
           "Listening Summary",
           "settings/listening_summary",
-        ),
-        SearchableSetting(
-          "Echo Wrapped",
-          "View your personalized music journey and listening story",
-          "Listening Summary",
-          "wrapped",
         ),
         SearchableSetting(
           stringResource(R.string.recommendation_source_spotify),

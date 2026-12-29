@@ -148,12 +148,12 @@ fun SettingsScreen(
         ),
       )
     }
-    if (matches("echo connect", "sync", "desktop", "pair")) {
+    if (matches("vyra connect", "sync", "desktop", "pair")) {
       add(
         Material3SettingsItem(
-          isHighlighted = (highlightKey == "Echo Connect"),
+          isHighlighted = (highlightKey == "VYRA Connect"),
           icon = painterResource(R.drawable.ic_echo_connect),
-          title = { Text("Echo Connect") },
+          title = { Text("VYRA Connect") },
           description = { Text("Pair with Desktop, sync account, playlists & playback") },
           onClick = { navController.navigate("settings/echo_connect") },
         ),
@@ -161,8 +161,7 @@ fun SettingsScreen(
     }
   }
 
-  // Reachable elsewhere (Stats, the profile menu, the top bar, the Account page), so they only
-  // show up here when searching.
+  // Listen Together has its own destination, so it only appears here when searching.
   val searchOnlyItems = buildList {
     if (matches(listenTogetherText, listenTogetherDesc)) {
       add(
@@ -172,16 +171,6 @@ fun SettingsScreen(
           title = { Text(listenTogetherText) },
           description = { Text(listenTogetherDesc) },
           onClick = { navController.navigate(Screens.ListenTogether.route) },
-        ),
-      )
-    }
-    if (matches("echo wrapped", "wrapped", "replay")) {
-      add(
-        Material3SettingsItem(
-          icon = painterResource(R.drawable.ic_echo_wrapped),
-          title = { Text("Echo Wrapped") },
-          description = { Text("Your year in sound & personal music recap") },
-          onClick = { navController.navigate("wrapped") },
         ),
       )
     }

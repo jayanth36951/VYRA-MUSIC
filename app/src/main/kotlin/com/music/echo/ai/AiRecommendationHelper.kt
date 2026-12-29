@@ -34,7 +34,8 @@ object AiRecommendationHelper {
       .writeTimeout(30, TimeUnit.SECONDS)
       .build()
 
-  private const val PLAYLIST_NAME = "From your taste by Echo Music"
+  private const val PLAYLIST_NAME = "From your taste by VYRA Music"
+  private const val LEGACY_PLAYLIST_NAME = "From your taste by Echo Music"
 
   suspend fun generateRecommendations(context: Context, onLog: (suspend (String) -> Unit)? = null) =
     withContext(Dispatchers.IO) {
@@ -188,6 +189,15 @@ object AiRecommendationHelper {
           .firstOrNull()
           ?.find { it.playlist.name == PLAYLIST_NAME }
           ?.playlist
+        ?: database
+          .searchPlaylists(LEGACY_PLAYLIST_NAME)
+          .firstOrNull()
+          ?.find { it.playlist.name == LEGACY_PLAYLIST_NAME }
+          ?.playlist
+      if (playlist != null && playlist.name != PLAYLIST_NAME) {
+        playlist = playlist.copy(name = PLAYLIST_NAME)
+        database.update(playlist)
+      }
       if (playlist == null) {
         playlist =
           PlaylistEntity(

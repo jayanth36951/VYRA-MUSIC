@@ -1,4 +1,4 @@
-# AGENT.md - Echo Music
+# AGENT.md - VYRA Music (Echo Music codebase)
 
 Context file for AI agents (Antigravity, Claude Code, etc.) working in this repo.
 Keep this file up to date as the project evolves — it's the fastest way to give
@@ -87,6 +87,11 @@ If a new feature needs a UI pattern not covered in `DESIGN.md`, create a minimal
 
 - Kotlin official style: `val` over `var`, data classes for simple holders,
   sealed classes/interfaces for UI/playback state.
+- The launch intro is a bundled portrait video; preserve its aspect ratio and
+  fit it within the available screen bounds when changing the intro asset.
+- Keep the default launcher icon synchronized across legacy density assets,
+  adaptive foregrounds, and Android themed monochrome icons; leave alternate
+  community icon resources untouched.
 - New dependency versions go in `gradle/libs.versions.toml`
   (`[versions]` + `[libraries]`), referenced via `libs.xxx` — don't hardcode
   version strings in module `build.gradle.kts` files except for one-off
@@ -105,9 +110,10 @@ If a new feature needs a UI pattern not covered in `DESIGN.md`, create a minimal
 
 ## What this app is
 
-Echo Music is a native **Android** music streaming client (Kotlin + Jetpack
-Compose) that streams from YouTube Music's catalog ad-free, and layers on
-offline downloads, real-time synced lyrics, music recognition ("Echo Find"),
+VYRA Music is the app-facing brand for this native **Android** music streaming
+client (Kotlin + Jetpack Compose), based on the Echo Music codebase. It streams
+from YouTube Music's catalog ad-free, and layers on offline downloads, real-time
+synced lyrics, music recognition ("Echo Find"),
 podcasts, local media playback, Spotify import, "Listen Together" (synced
 group listening), Discord Rich Presence, and more. It ships as a single
 **GMS** build variant (Google Cast + Firebase enabled) — the previous FOSS
@@ -219,6 +225,11 @@ widget/         Home-screen widget
   (spec `SPEC_2025`, style `TonalSpot`). See `ui/theme/Theme.kt`.
   A custom "pure black" dark mode variant is supported.
   Users can override the seed color from settings.
+- The top-bar account control uses a static 1dp circular outline, tinted with
+  the active theme accent or the Nothing border token; avoid a continuously
+  animated profile ring.
+- Wrapped story entry points and announcements are removed. Listening Summary,
+  playback history, and their shared statistics remain available.
 
 - `AlbumArtThemeRecoloringKey` is an independent, opt-in Appearance setting
   (default `false`). When enabled, `MainActivity` extracts a theme color from
@@ -261,10 +272,9 @@ widget/         Home-screen widget
   else the generic Account text. `LoginScreen` clears the stored name, email
   and handle when a new cookie belongs to another account and its account info
   cannot be fetched, so the row never pairs one account's identity with
-  another's cookie. Entries reachable elsewhere (Echo Wrapped, Listen Together)
-  live in `searchOnlyItems` and appear only while searching; Listen Together
-  also sits under Integrations on the Account page, and Listening Summary is in
-  Library & Data.
+  another's cookie. Listen Together lives in `searchOnlyItems` and appears only
+  while searching; it also sits under Integrations on the Account page, and
+  Listening Summary is in Library & Data.
 - Settings sub-pages with a live preview (Appearance › Player style uses
   `PlayerLivePreviewCard`, Liquid Glass uses `GlassLivePreviewCard`): the
   preview is pinned above the list only while the list keeps at least 240dp
@@ -457,12 +467,6 @@ Spotify authentication is adapted from Vivi Music (`com.music.spotify`):
 - **WebView Login:** Rendered full-screen via `SpotifyLoginScreen.kt` (route `settings/spotify_login`). Uses an Android mobile Chrome User-Agent (`Linux; Android 14; SM-S921U...`) to avoid Google OAuth `disallowed_useragent` blocks and bot challenges. Navigation allows normal redirects (`return false`), extracting `sp_dc` and `sp_key` cookies directly from `CookieManager.getCookie("https://open.spotify.com")` on navigation events.
 - **Token Acquisition & Nuance Fallback:** `SpotifyAuth.kt` generates TOTP tokens using a hardcoded `DEFAULT_NUANCE` (v=61) and in-memory `cachedNuance`, avoiding blocking calls to GitHub during normal authentication. When an anonymous token is received, it executes a single retry with `forceRefreshNuance = true` via the GitHub Gist API. Server time offset is cached (`serverTimeOffsetSec`) with fallback to local epoch time (`System.currentTimeMillis() / 1000`).
 - **Session Management:** `SpotifySessionManager.kt` and `SpotifyImportRepository.kt` manage token caching, 60s expiration grace periods, and distinguish 401 unauthenticated errors (clears session and prompts re-login) from network failures (preserves cached session). All legacy DataStore keys (`SpotifySpDcKey`, `SpotifyAccessTokenKey`, etc.) are preserved.
-
-## Echo Wrapped & Listening Age
-
-Full-screen story experience under `com.music.echo.ui.screens.wrapped` (`WrappedScreen`, `EchoWrappedViewModel`, `WrappedAnalytics`, `WrappedModels`, `WrappedDesign`, `WrappedIllustrations`, `WrappedSlides`, `WrappedSlidesPart2`, `WrappedHistoryStore`, `WrappedShareCard`, `WrappedShareEditor`, `WrappedShareHelper`):
-- **17 Canonical Slides + Summary Poster (`WrappedSlideKind`, 18 slides total):** Intro Track (`firstSongEventInRange`), Total Minutes + streaks/circadian habits, Listening Age (`#1006` weighted release-year era model + returning-user guess-before-reveal via `WrappedHistoryStore` & prior DB year), 6 Sound Statuses with Canvas illustrations, interactive tap-to-sample Top 5 Genres, Song Stats + Top 50 playlist creation, Top 3 Song Journeys with lifetime discovery dates, flippable 3D Top Album Crate (`AlbumCrate3D`), Top Playlists (`mostPlayedPlaylistsInRange`), Podcast Stats (`PodcastProgress` + `PodcastShowStore`), rich Artist Stats & shareable Trading Cards (`ArtistTradingCardsSlide`), SoundAtlas Listening Place (inferred from genres, peak hours & `ContentCountryKey`), flippable Year as a Book (`BookCover3D`), multi-year Time Machine (`yearlyListeningEvolution`), thermal-style month-by-month Listening Receipts (`ListeningReceiptsSlide` & `ListeningReceiptSheet` drill-down across Songs/Artists/Albums/Playlists/Podcasts), Top Artist & Podcast Thank You cards, and the 9:16 Summary Poster (`RecapSlide` + per-slide `WrappedCardLayout.SLIDE_HIGHLIGHT`).
-- **Story Gestures & Polish:** Top progress segments, tap left/right, hold to pause, horizontal swipe, swipe down to close, dynamic `Palette` artwork tinting over `SlidePalettes`, audio preview playback with corner mute button, and `ANIMATOR_DURATION_SCALE == 0f` reduced-motion support.
 
 ## Nothing OS Design System
 

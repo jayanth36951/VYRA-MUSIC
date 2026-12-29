@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Echo Music" width="100%">
+  <img src="assets/banner.png" alt="VYRA Music" width="100%">
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@
 ## Overview
 
 
-Echo Music delivers a seamless, premium listening experience by leveraging YouTube Music's vast library — without the ads. It adds powerful extras including offline downloads, real-time synchronized lyrics, and environment-aware music recognition.
+VYRA Music is the app-facing brand for this Echo Music-based Android client. It delivers a seamless listening experience by leveraging YouTube Music's vast library — without the ads — with offline downloads, real-time synchronized lyrics, and environment-aware music recognition.
 
 > [!IMPORTANT]
 > **In-app OTA updates have been permanently removed.** Please update manually via the website. Echo Music is completely free and ad-free; the few ads shown during a manual download help support the ongoing development of this project. Please do not open issues requesting to bring this back. Thank you for your support!
@@ -178,7 +178,7 @@ Echo Music delivers a seamless, premium listening experience by leveraging YouTu
 <summary><b>Library & Personalization</b></summary>
 <br>
 
-- **Listening Stats & Wrapped** — On-device listening statistics and a shareable Wrapped recap of your year in music.
+- **Listening Stats & History** — On-device listening statistics, playback history, and top-track summaries.
 - **Home-Screen Widgets** — Multiple widget designs with live playback controls, including vinyl and turntable styles.
 - **Blocked Artists** — Hide artists you never want to hear from recommendations and browsing.
 - **Ambient Mode & MusicFlow** — Immersive ambient visuals and a flowing, queue-driven listening experience.

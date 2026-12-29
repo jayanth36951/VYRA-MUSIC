@@ -206,37 +206,6 @@ fun SettingDialoge(
                 },
               ),
             )
-            add(
-              Material3SettingsItem(
-                title = {
-                  Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Echo Wrapped")
-                    Spacer(Modifier.width(8.dp))
-                    Surface(
-                      color = MaterialTheme.colorScheme.primaryContainer,
-                      shape = RoundedCornerShape(6.dp),
-                    ) {
-                      Text(
-                        text = "2026",
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        style =
-                          MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                          ),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                      )
-                    }
-                  }
-                },
-                description = { Text("Your year in sound & personal music recap") },
-                icon = painterResource(R.drawable.ic_echo_wrapped),
-                onClick = {
-                  onDismissRequest()
-                  onNavigate("wrapped")
-                },
-              ),
-            )
           },
       )
 
@@ -469,7 +438,7 @@ private fun DesktopReleaseBannerCard(
           }
           Spacer(Modifier.height(2.dp))
           Text(
-            text = "Echo Music for your desktop",
+            text = "VYRA Music for your desktop",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

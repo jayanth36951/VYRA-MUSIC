@@ -47,6 +47,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The intro video's own background, so its faded edges blend into the screen around it. */
 private val LaunchIntroBackground = Color(0xFF050407)
 
+/** Aspect ratio of the bundled 480 × 864 portrait intro video. */
+private const val LaunchIntroAspectRatio = 5f / 9f
+
 /** The intro is skipped when its first frame is not on screen by then, as on a busy phone. */
 private const val LaunchIntroFirstFrameTimeoutMs = 3_000L
 
@@ -57,7 +60,7 @@ private const val LaunchIntroTimeoutMs = 8_000L
 private const val LaunchIntroCoverFadeMs = 250
 
 /**
- * Plays the Echo logo intro over the app as it opens. Tapping it, pressing back or leaving the app
+ * Plays the VYRA intro video over the app as it opens. Tapping it, pressing back or leaving the app
  * skips it. The sound is off when other audio plays as it starts, and turns off when the phone
  * leaves ring mode. [onFinished] is called once, when the video ends, is skipped or cannot play.
  *
@@ -181,7 +184,9 @@ fun LaunchIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     if (showVideo) {
       AndroidView(
         factory = { viewContext -> SurfaceView(viewContext).also(player::setVideoSurfaceView) },
-        modifier = Modifier.sizeIn(maxWidth = 480.dp, maxHeight = 480.dp).aspectRatio(1f),
+        modifier =
+          Modifier.sizeIn(maxWidth = 480.dp, maxHeight = 864.dp)
+            .aspectRatio(LaunchIntroAspectRatio),
       )
     }
   }

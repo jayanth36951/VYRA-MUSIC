@@ -114,7 +114,6 @@ fun FloatingNavigationToolbar(
   onAiHubClick: (() -> Unit)? = null,
   aiHubIconRes: Int? = null,
   aiHubContentDescription: String = "",
-  onWrappedClick: (() -> Unit)? = null,
   scrollBehavior: FloatingToolbarScrollBehavior? = null,
   onSearchLongClick: (() -> Unit)? = null,
   isCollapsed: Boolean = false,
@@ -268,7 +267,6 @@ fun FloatingNavigationToolbar(
             onAiHubClick = onAiHubClick,
             aiHubIconRes = aiHubIconRes,
             aiHubContentDescription = aiHubContentDescription,
-            onWrappedClick = onWrappedClick,
             hasFabAction = hasFabAction,
             onFabClick = onFabClick,
             fabIconRes = fabIconRes,
@@ -334,7 +332,6 @@ private fun ToolbarItemsContainer(
   onAiHubClick: (() -> Unit)? = null,
   aiHubIconRes: Int? = null,
   aiHubContentDescription: String = "",
-  onWrappedClick: (() -> Unit)? = null,
   hasFabAction: Boolean = false,
   onFabClick: (() -> Unit)? = null,
   fabIconRes: Int? = null,
@@ -413,7 +410,6 @@ private fun ToolbarItemsContainer(
           aiHubContentDescription = aiHubContentDescription,
           onMusicRecognitionClick = onMusicRecognitionClick,
           musicRecognitionContentDescription = musicRecognitionContentDescription,
-          onWrappedClick = onWrappedClick,
         )
       } else if (hasFabAction && fabIconRes != null && onFabClick != null) {
         FloatingToolbarFabAction(
@@ -442,7 +438,6 @@ fun FloatingToolbarOverflowMenuButton(
   aiHubContentDescription: String,
   onMusicRecognitionClick: (() -> Unit)? = null,
   musicRecognitionContentDescription: String = "",
-  onWrappedClick: (() -> Unit)? = null,
 ) {
   var showSheet by rememberSaveable { mutableStateOf(false) }
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)

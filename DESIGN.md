@@ -1,4 +1,4 @@
-# Echo Music Design Guidelines
+# VYRA Music Design Guidelines (Echo Music codebase)
 
 Echo Music follows a **custom, modern aesthetic** that blends some Material Design principles with unique, iOS-inspired patterns. 
 
@@ -71,16 +71,17 @@ Do NOT strictly force Material 3 components if they break the app's custom aesth
 ### Navigation & Headers
 *   **Top App Bars:** We often use custom implementations or standard `TopAppBar` rather than `LargeTopAppBar`. Headers are sometimes manually placed over scrolling content with custom fade-in animations rather than using standard M3 `Scaffold` scroll behaviors.
 *   **Bottom Navigation Bar:** Custom floating tab bars (`ui/component/floatingtabbar/`) are preferred over the standard M3 `NavigationBar`.
+*   **Profile action:** The compact top-bar account control uses a static 1dp circular outline, tinted with the active theme accent (or the Nothing border token), instead of a continuously animated ring.
 
 ### Song Share Card
 *   **One look, two formats:** "Share as card" makes a 9:16 card from the cover art and its colors: gradient background, a soft moving glow, the cover in the middle, title and artist, and equalizer bars. A live preview shows exactly what will be shared; pick a still image (PNG) or an animated loop (GIF). In the GIF the cover stays still and only the glow and bars move, which keeps it sharp and small.
 
 ### Settings Landing Page
 *   **Account first:** the Account row leads the Settings page and shows who is signed in (name, then email underneath). Signed out, or when the name is not known, it falls back to the plain "Account" title and description.
-*   **No duplicates on the main list:** entries with a home elsewhere (Echo Wrapped, Listen Together) only show up when the user searches Settings.
+*   **No duplicates on the main list:** entries with a home elsewhere (Listen Together) only show up when the user searches Settings.
 
 ### Launch Intro
-*   **Brand moment, then out of the way:** opening Echo from its icon plays a short logo intro (rings ripple out, a light burst, the logo settles) on a near-black screen, then fades into the app, which has loaded underneath. Tap or press back to skip it; Settings → Appearance → Launch intro turns it off. It never plays when the app is opened from a link, widget, shortcut or notification, and its sound stays off while music plays or the phone is on silent.
+*   **Portrait brand moment, then out of the way:** opening the app from its icon plays the bundled VYRA intro video (480 × 864, 5:9) centered at its native aspect ratio on a near-black screen, then fades into the app, which has loaded underneath. Constrain the video to the available screen size without stretching or cropping it. Tap or press back to skip it; Settings → Appearance → Launch intro turns it off. It never plays when the app is opened from a link, widget, shortcut or notification, and its sound stays off while music plays or the phone is on silent.
 
 ### Settings Live Previews
 *   **Show, don't describe:** Settings that change how the player or the Liquid Glass surfaces look get a small live preview card at the top of their page (`PlayerLivePreviewCard`, `GlassLivePreviewCard`) that redraws as values change, including slider drafts while dragging.
@@ -93,6 +94,7 @@ Do NOT strictly force Material 3 components if they break the app's custom aesth
 
 *   **Typography:** Always use `MaterialTheme.typography` but respect the app's established font weights and sizes. Echo Music leans towards bold, expressive headers and softer, highly legible body text.
 *   **Iconography:** We use a mix of Material Symbols/Icons Extended (`androidx.compose.material.material-icons-extended`) and custom SVG drawables. Check `scripts/compose_svg_drawable.py` and existing drawables before importing new vector assets to avoid duplication.
+*   **Launcher icon:** The default VYRA launcher icon is the black-and-crimson play/equalizer artwork. Keep the legacy density PNGs, adaptive foreground, and themed monochrome layers visually consistent; alternate community icons remain separate.
 *   **Action icons:** Song action icons in the bottom-sheet action grids use 28dp (`Modifier.size(28.dp)`) so Share, Start radio and Add line up.
 
 ---
@@ -119,11 +121,6 @@ Vertical swipe discovery, laid out like a Resso-style "For You" page (interactio
 ## Ambient Mode Canvas
 
 Ambient Mode may layer muted Canvas video artwork inside the existing album-art square. Keep the original square size, rounded clipping, and interaction surface unchanged; Canvas is a non-interactive visual layer above the normal album art and follows playback state. The existing glow background remains separate underneath the screen.
-
-## Echo Wrapped Story
-
-Full-screen tap/swipe vertical story (`WrappedScreen`) with indigo-cyan brand anchor and adaptive per-slide `AuroraBackground` gradients tinted by `Palette` artwork extraction. Top 18-segment progress bar supports left/right tap navigation, hold-to-pause, horizontal swipe, swipe-down to dismiss, reduced motion (`ANIMATOR_DURATION_SCALE == 0f`), interactive cards (`AlbumCrate3D`, `BookCover3D`, `ArtistTradingCardView`, Genre tap-to-sample, Listening Age guess-before-reveal, and in-story `ListeningReceiptSheet`), plus 9:16 individual slide and summary poster export.
-
 
 ### Automatic download limit
 

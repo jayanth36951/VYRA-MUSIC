@@ -75,6 +75,7 @@ import androidx.navigation.NavController
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.IsCyberpunkThemeKey
+import echo.music.iad1tya.constants.IsIosThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.IsNothingThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
@@ -117,6 +118,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(IsNothingThemeKey, defaultValue = false)
   val (isCyberpunkTheme, onCyberpunkThemeChange) =
     rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
+  val (isIosTheme, onIosThemeChange) =
+    rememberPreference(IsIosThemeKey, defaultValue = false)
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
@@ -130,6 +133,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val handleColorSelection: (Color) -> Unit = { color ->
     onNothingThemeChange(false)
     onCyberpunkThemeChange(false)
+    onIosThemeChange(false)
     onMonochromeChange(false)
     onSelectedThemeColorChange(color.toArgb())
   }
@@ -235,6 +239,18 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+          IosThemeModeCard(
+            title = stringResource(R.string.theme_mode_ios),
+            description = stringResource(R.string.theme_mode_ios_desc),
+            isSelected = isIosTheme,
+            onClick = {
+              onIosThemeChange(true)
+              onCyberpunkThemeChange(false)
+              onNothingThemeChange(false)
+              onMonochromeChange(false)
+            },
+          )
+
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -243,8 +259,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_cyberpunk),
               darkPreview = true,
-              isSelected = isCyberpunkTheme && darkMode != DarkMode.OFF,
+              isSelected = !isIosTheme && isCyberpunkTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(true)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -256,8 +273,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_cyberpunk_light),
               darkPreview = false,
-              isSelected = isCyberpunkTheme && darkMode == DarkMode.OFF,
+              isSelected = !isIosTheme && isCyberpunkTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(true)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
@@ -275,8 +293,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing),
               darkPreview = true,
-              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode != DarkMode.OFF,
+              isSelected =
+                !isIosTheme && !isCyberpunkTheme && isNothingTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.ON)
@@ -288,8 +308,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing_light),
               darkPreview = false,
-              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode == DarkMode.OFF,
+              isSelected =
+                !isIosTheme && !isCyberpunkTheme && isNothingTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.OFF)
@@ -308,8 +330,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = stringResource(R.string.dark_theme_follow_system),
               icon = Icons.Rounded.BrightnessAuto,
               isSelected =
-                !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
+                !isIosTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  darkMode == DarkMode.AUTO &&
+                  !isMonochrome,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.AUTO)
@@ -322,8 +349,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Light",
               icon = Icons.Rounded.LightMode,
               isSelected =
-                !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
+                !isIosTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  darkMode == DarkMode.OFF &&
+                  !isMonochrome,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
@@ -341,12 +373,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Dark",
               icon = Icons.Rounded.DarkMode,
               isSelected =
-                !isCyberpunkTheme &&
+                !isIosTheme &&
+                  !isCyberpunkTheme &&
                   !isNothingTheme &&
                   darkMode == DarkMode.ON &&
                   !pureBlack &&
                   !isMonochrome,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -358,8 +392,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "AMOLED",
               icon = Icons.Rounded.Contrast,
-              isSelected = !isCyberpunkTheme && !isNothingTheme && pureBlack && !isMonochrome,
+              isSelected =
+                !isIosTheme && !isCyberpunkTheme && !isNothingTheme && pureBlack && !isMonochrome,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -376,8 +412,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_monochrome),
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && !pureBlack,
+              isSelected =
+                !isIosTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  isMonochrome &&
+                  !pureBlack,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onMonochromeChange(true)
@@ -388,8 +430,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Monochrome OLED",
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && pureBlack,
+              isSelected =
+                !isIosTheme &&
+                  !isCyberpunkTheme &&
+                  !isNothingTheme &&
+                  isMonochrome &&
+                  pureBlack,
               onClick = {
+                onIosThemeChange(false)
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
@@ -564,6 +612,72 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             }
           }
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun IosThemeModeCard(
+  title: String,
+  description: String,
+  isSelected: Boolean,
+  onClick: () -> Unit,
+) {
+  Card(
+    modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    shape = RoundedCornerShape(24.dp),
+    colors =
+      CardDefaults.cardColors(
+        containerColor =
+          if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+          else MaterialTheme.colorScheme.surfaceContainerLow,
+      ),
+    border =
+      BorderStroke(
+        width = if (isSelected) 2.dp else 1.dp,
+        color =
+          if (isSelected) MaterialTheme.colorScheme.primary
+          else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+      ),
+    elevation = CardDefaults.cardElevation(0.dp),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      Box(
+        modifier =
+          Modifier.size(48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+              1.dp,
+              MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+              RoundedCornerShape(16.dp),
+            ),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = "iOS",
+          color = MaterialTheme.colorScheme.primary,
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.SemiBold,
+        )
+      }
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onSurface,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+          text = description,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
     }
   }
