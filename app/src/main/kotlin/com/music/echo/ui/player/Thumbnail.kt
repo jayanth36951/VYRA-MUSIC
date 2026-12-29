@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -546,7 +547,40 @@ private fun ThumbnailHeader(
       }
     }
   } else {
-    Spacer(modifier = Modifier.height(48.dp))
+    Row(
+      modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "VYRA  /  NOW PLAYING",
+          style = MaterialTheme.typography.labelSmall,
+          color = textColor.copy(alpha = 0.72f),
+        )
+        Text(
+          text = albumTitle?.takeIf(String::isNotBlank) ?: queueTitle ?: "Your music",
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = textColor,
+          maxLines = 1,
+        )
+      }
+      Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+          Modifier.size(40.dp)
+            .clip(CircleShape)
+            .background(textColor.copy(alpha = 0.12f)),
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.graphic_eq),
+          contentDescription = null,
+          tint = textColor,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+    }
   }
 }
 

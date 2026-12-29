@@ -148,11 +148,11 @@ fun LibraryScreen(navController: NavController) {
           chips =
             listOf(
               LibraryFilter.PLAYLISTS to stringResource(R.string.filter_playlists),
-              LibraryFilter.SONGS to stringResource(R.string.filter_songs),
               LibraryFilter.ALBUMS to stringResource(R.string.filter_albums),
               LibraryFilter.ARTISTS to stringResource(R.string.filter_artists),
-              LibraryFilter.PODCASTS to stringResource(R.string.filter_podcasts),
+              LibraryFilter.SONGS to stringResource(R.string.filter_songs),
               LibraryFilter.LOCAL to stringResource(R.string.filter_local),
+              LibraryFilter.PODCASTS to stringResource(R.string.filter_podcasts),
             ),
           currentValue =
             if (
@@ -183,6 +183,45 @@ fun LibraryScreen(navController: NavController) {
   val overviewHeaderContent =
     @Composable {
       Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "YOUR COLLECTION",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+              text = stringResource(R.string.filter_library),
+              style = MaterialTheme.typography.headlineMedium,
+              fontWeight = FontWeight.Bold,
+              color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+              text = "Playlists, albums, downloads and more",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.size(52.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.library_music),
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimaryContainer,
+              modifier = Modifier.size(26.dp),
+            )
+          }
+        }
+
         filterContent()
 
         LibrarySourceTabs(

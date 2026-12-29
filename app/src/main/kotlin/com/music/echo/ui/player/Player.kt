@@ -3873,7 +3873,23 @@ fun BottomSheetPlayer(
               )
             }
 
-            mediaMetadata?.let { controlsContent(it) }
+            mediaMetadata?.let {
+              Box(
+                modifier =
+                  Modifier.fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Color.Black.copy(alpha = 0.20f))
+                    .border(
+                      width = 1.dp,
+                      color = Color.White.copy(alpha = 0.12f),
+                      shape = RoundedCornerShape(28.dp),
+                    )
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+              ) {
+                Column { controlsContent(it) }
+              }
+            }
 
             Spacer(Modifier.weight(1f))
           }

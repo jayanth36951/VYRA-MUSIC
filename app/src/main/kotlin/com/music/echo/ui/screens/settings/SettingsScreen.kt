@@ -460,6 +460,69 @@ fun SettingsScreen(
       )
     }
 
+    if (searchQuery.isEmpty()) {
+      Card(
+        onClick = { navController.navigate("settings/appearance") },
+        shape = RoundedCornerShape(28.dp),
+        colors =
+          CardDefaults.cardColors(
+            containerColor =
+              if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.primaryContainer,
+          ),
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(18.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier.size(48.dp)
+                .clip(CircleShape)
+                .background(
+                  if (isNothing) tokens.textPrimary.copy(alpha = 0.12f)
+                  else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                ),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.palette),
+              contentDescription = null,
+              tint = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(24.dp),
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "MAKE VYRA YOURS",
+              style = MaterialTheme.typography.labelMedium,
+              color = if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.primary,
+            )
+            Text(
+              text = appearanceText,
+              style = MaterialTheme.typography.titleLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+              text = appearanceDesc,
+              style = MaterialTheme.typography.bodySmall,
+              color =
+                if (isNothing) tokens.textSecondary
+                else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+            )
+          }
+          Icon(
+            painter = painterResource(R.drawable.arrow_forward),
+            contentDescription = null,
+            tint = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+      }
+    }
+
     TextField(
       value = searchQuery,
       onValueChange = { searchQuery = it },

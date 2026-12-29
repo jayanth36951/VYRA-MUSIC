@@ -373,7 +373,7 @@ class MainActivity : ComponentActivity() {
     ) {
       return false
     }
-    if (!dataStore.get(LaunchIntroKey, false)) return false
+    if (!dataStore.get(LaunchIntroKey, true)) return false
     val animatorScale =
       android.provider.Settings.Global.getFloat(
         contentResolver,

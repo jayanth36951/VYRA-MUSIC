@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -812,6 +814,7 @@ fun HomeScreen(
     },
   ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+      val isWideLayout = maxWidth >= 600.dp
       val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.9f
       val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
       val quickPicksSnapLayoutInfoProvider =
@@ -846,8 +849,100 @@ fun HomeScreen(
         modifier = Modifier.hapticScrollEdge(lazylistState),
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
       ) {
-        // No greeting header: Home opens on its filters, as YouTube Music does, with "Surprise me"
-        // as the first of them.
+        if (selectedChip == null && !isPodcastPage) {
+          item(key = "vyra_home_hero") {
+            val isNothing = MaterialTheme.isNothingTheme
+            val tokens = MaterialTheme.nothing
+            val heroColor =
+              if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.primaryContainer
+            val heroContentColor =
+              if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+
+            Card(
+              shape = RoundedCornerShape(28.dp),
+              colors = CardDefaults.cardColors(containerColor = heroColor),
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+              ) {
+                Column(
+                  modifier = Modifier.weight(1f),
+                  verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Text(
+                    text = "VYRA  /  YOUR SOUNDTRACK",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = heroContentColor.copy(alpha = 0.72f),
+                  )
+                  Text(
+                    text = "Let the next track\nfind you.",
+                    style =
+                      if (isWideLayout) MaterialTheme.typography.headlineLarge
+                      else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = heroContentColor,
+                  )
+                  Text(
+                    text =
+                      mediaMetadata?.let { "Playing now  ·  ${it.title}" }
+                        ?: "Discover a new favorite for the moment you're in.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = heroContentColor.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                      onClick = { navController.navigate(Screens.Search.route) },
+                      colors =
+                        androidx.compose.material3.ButtonDefaults.buttonColors(
+                          containerColor =
+                            if (isNothing) tokens.textPrimary
+                            else MaterialTheme.colorScheme.primary,
+                          contentColor =
+                            if (isNothing) tokens.canvas else MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.search),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                      )
+                      Spacer(Modifier.width(8.dp))
+                      Text("Discover")
+                    }
+                    TextButton(onClick = { navController.navigate(Screens.Library.route) }) {
+                      Text("Your library", color = heroContentColor)
+                    }
+                  }
+                }
+
+                Box(
+                  contentAlignment = Alignment.Center,
+                  modifier =
+                    Modifier.size(if (isWideLayout) 72.dp else 52.dp)
+                      .clip(CircleShape)
+                      .background(heroContentColor.copy(alpha = 0.12f))
+                      .clickable(onClick = playerConnection::togglePlayPause),
+                ) {
+                  Icon(
+                    painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                    contentDescription =
+                      stringResource(
+                        if (isPlaying) R.string.pause else R.string.play,
+                      ),
+                    tint = heroContentColor,
+                    modifier = Modifier.size(if (isWideLayout) 30.dp else 24.dp),
+                  )
+                }
+              }
+            }
+          }
+        }
+
         item(key = "home_chips") {
           ChipsRow(
             chips =
