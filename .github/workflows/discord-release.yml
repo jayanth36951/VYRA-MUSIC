@@ -111,7 +111,7 @@ jobs:
           req = urllib.request.Request(
               webhook,
               data=json.dumps(payload).encode(),
-              headers={"Content-Type": "application/json", "User-Agent": "EchoMusic-Release-Announcer"},
+              headers={"Content-Type": "application/json", "User-Agent": "VYRAMusic-Release-Announcer"},
               method="POST",
           )
           with urllib.request.urlopen(req, timeout=30) as resp:

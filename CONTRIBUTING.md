@@ -65,12 +65,12 @@ We are committed to providing a welcoming and inspiring community for all. We pl
 1. Fork the repository on GitHub
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/Echo-Music.git
-   cd Echo-Music
+   git clone https://github.com/YOUR_USERNAME/VYRA-MUSIC.git
+   cd VYRA-MUSIC
    ```
 3. Add the upstream repository:
    ```bash
-   git remote add upstream https://github.com/EchoMusicApp/Echo-Music.git
+   git remote add upstream https://github.com/jayanth36951/VYRA-MUSIC.git
    ```
 
 ## Development Setup
@@ -165,7 +165,7 @@ We welcome various types of contributions:
 - **UI/UX Improvements**: Enhance user interface and experience
 - **Performance**: Optimize app performance and memory usage
 - **Testing**: Add or improve tests and test coverage
-- **Translations**: Add new language support and improve existing translations on [Hosted Weblate](https://hosted.weblate.org/engage/echo-music/) (see [Translations](#translations) below)
+- **Translations**: Add new language support and improve existing translations on [Hosted Weblate](https://github.com/jayanth36951/VYRA-MUSIC) (see [Translations](#translations) below)
 - **Code Quality**: Refactor code, improve architecture, and fix code smells
 - **Security**: Identify and fix security vulnerabilities
 
@@ -178,7 +178,7 @@ We welcome various types of contributions:
 
 ## Translations
 
-Echo Music translations are managed on [Hosted Weblate](https://hosted.weblate.org/engage/echo-music/). To add or improve a translation, sign in there, pick your language, and translate — no coding or pull request needed from you. Weblate sends finished translations back to this repository as pull requests.
+Echo Music translations are managed on [Hosted Weblate](https://github.com/jayanth36951/VYRA-MUSIC). To add or improve a translation, sign in there, pick your language, and translate — no coding or pull request needed from you. Weblate sends finished translations back to this repository as pull requests.
 
 Please do not edit the `values-*/` translation files directly in a pull request; changes made there can be overwritten by Weblate. New English strings belong in the `values/` source files in a normal code pull request, and they will appear on Weblate for translators.
 
@@ -350,7 +350,7 @@ widget/         Home-screen widget
 - **Functions**: camelCase (`playMusic()`)
 - **Variables**: camelCase (`currentSong`)
 - **Constants**: UPPER_SNAKE_CASE (`MAX_VOLUME`)
-- **Packages**: lowercase (`echo.music.iad1tya.ui`)
+- **Packages**: lowercase (`vyra.music.nikk21.ui`)
 
 ## Testing
 
@@ -374,7 +374,7 @@ widget/         Home-screen widget
 ./gradlew test
 
 # Run specific test class
-./gradlew test --tests "iad1tya.echo.MusicPlayerTest"
+./gradlew test --tests "vyra.music.nikk21.MusicPlayerTest"
 
 # Run tests with coverage
 ./gradlew testDebugUnitTestCoverage
@@ -438,7 +438,7 @@ We follow [Semantic Versioning](https://semver.org/):
 
 If you have questions about contributing:
 
-1. Check the [GitHub Discussions](https://github.com/iad1tya/Echo-Music/discussions)
+1. Check the [GitHub Discussions](https://github.com/jayanth36951/VYRA-MUSIC/issues)
 2. Create a new discussion
 3. Contact maintainers directly through GitHub
 
@@ -454,7 +454,7 @@ Contributors will be recognized in:
 
 If you have questions about contributing:
 
-1. Check the [GitHub Discussions](https://github.com/iad1tya/Echo-Music/discussions)
+1. Check the [GitHub Discussions](https://github.com/jayanth36951/VYRA-MUSIC/issues)
 2. Create a new discussion
 3. Contact maintainers directly
 

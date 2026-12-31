@@ -2,21 +2,21 @@
 
 ## Supported Versions
 
-We release patches for security vulnerabilities in the following versions:
+Security patches are issued for the current **VYRA Music** release line:
 
 | Version | Supported |
 | ------- | --------- |
-| 1.3.x   | Yes       |
 | 1.4.x   | Yes       |
-| < 1.3   | No        |
+| < 1.4   | No        |
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Echo Music, please report it responsibly:
+If you discover a security vulnerability in **VYRA Music**, please report it responsibly:
 
-1. **Do NOT** create a public GitHub issue
-2. Email us at: [security@echomusic.fun](mailto:security@echomusic.fun)
-3. Include the following information:
+1. **Do NOT** post sensitive exploit details in a public issue.
+2. Open a **private security advisory** at:
+   `https://github.com/jayanth36951/VYRA-MUSIC/security/advisories/new`
+3. Include:
    - Description of the vulnerability
    - Steps to reproduce
    - Potential impact
@@ -25,42 +25,20 @@ If you discover a security vulnerability in Echo Music, please report it respons
 ## Security Best Practices
 
 ### For Developers
-
-- **Never commit sensitive files**: API keys, tokens, and credentials should never be committed to version control
-- **Use environment variables**: Store sensitive configuration in environment variables or secure properties files
-- **Regular updates**: Keep dependencies updated to patch security vulnerabilities
-- **Code review**: All code changes should be reviewed before merging
+- **Never commit sensitive files**: API keys, tokens, cookies, signing keystores, and credentials must stay out of version control.
+- **Use environment variables / GitHub Secrets**: Release signing uses `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
+- **Keep dependencies updated** and review pull requests before merging.
 
 ### For Users
+- **Download only from official releases**: `https://github.com/jayanth36951/VYRA-MUSIC/releases/latest`.
+- **Verify updates**: VYRA Update Center verifies package name, higher `versionCode`, SHA-256 checksum, and matching signing certificate before handing off to Android's package installer.
+- **Review permissions** in Android App Info.
 
-- **Download from official sources**: Only download APKs from official releases or trusted sources
-- **Keep the app updated**: Install updates promptly to receive security patches
-- **Review permissions**: Be aware of the permissions the app requests
-
-## Sensitive Information
-
-The following files contain sensitive information and should never be committed:
-
-- `google-services.json` - Firebase configuration with API keys
-- `local.properties` - Local development configuration
-- `*.keystore` / `*.jks` - App signing keys
-- `secrets.properties` - API keys and secrets
-- `**/assets/po_token.html` - YouTube authentication tokens
+## Sensitive Files (Must Stay Ignored)
+- `local.properties`
+- `*.keystore` / `*.jks`
+- `secrets.properties`
+- `**/assets/po_token.html`
 
 ## Data Privacy
-
-Echo Music is committed to user privacy:
-
-- **No personal data collection**: We do not collect personal information
-- **Local storage**: User data is stored locally on the device
-- **Analytics**: We collect minimal usage data and crash reports through Firebase Analytics to improve app stability and enhance the overall user experience
-- **Open source**: All code is available for review
-
-## Contact
-
-For security-related questions or to report vulnerabilities:
-
-- Email: [security@echomusic.fun](mailto:security@echomusic.fun)
-- GitHub: Create a private security advisory
-
-Thank you for helping keep Echo Music secure!
+See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for how VYRA Music stores data locally and how to control your privacy settings.

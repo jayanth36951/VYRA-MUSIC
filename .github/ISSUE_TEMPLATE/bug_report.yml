@@ -10,8 +10,6 @@ body:
 
         - Search existing issues first — duplicates are closed.
         - Update to the **latest VYRA Music release** and confirm the bug still happens.
-        - Support questions and setup help belong on [Discord](https://discord.gg/Xt5hgsJJuA), not here.
-        - Desktop bugs belong in [EchoMusicApp/Desktop](https://github.com/EchoMusicApp/Desktop/issues/new/choose).
 
         **Every field below is required, including a screenshot or screen recording.
         Reports that do not follow this template are closed automatically.**

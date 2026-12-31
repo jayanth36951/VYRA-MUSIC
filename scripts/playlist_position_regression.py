@@ -20,10 +20,10 @@ import re, sqlite3, sys, pathlib
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 ROOT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else SCRIPT_DIR.parent
-if not (ROOT / "core/src/main/kotlin/echo/music/iad1tya/db/DatabaseDao.kt").is_file():
-    sys.exit(f"error: {ROOT} does not look like an Echo-Music checkout (pass REPO_ROOT)")
-DB = (ROOT / "core/src/main/kotlin/echo/music/iad1tya/db/MusicDatabase.kt").read_text()
-DAO = (ROOT / "core/src/main/kotlin/echo/music/iad1tya/db/DatabaseDao.kt").read_text()
+if not (ROOT / "core/src/main/kotlin/vyra/music/nikk21/db/DatabaseDao.kt").is_file():
+    sys.exit(f"error: {ROOT} does not look like a VYRA-MUSIC checkout (pass REPO_ROOT)")
+DB = (ROOT / "core/src/main/kotlin/vyra/music/nikk21/db/MusicDatabase.kt").read_text()
+DAO = (ROOT / "core/src/main/kotlin/vyra/music/nikk21/db/DatabaseDao.kt").read_text()
 
 def literals(text):
     return [

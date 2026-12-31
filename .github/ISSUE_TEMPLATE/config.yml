@@ -1,11 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Discord community
-    url: https://discord.gg/Xt5hgsJJuA
-    about: Support questions, setup help and general discussion
-  - name: Desktop app issue
-    url: https://github.com/EchoMusicApp/Desktop/issues/new/choose
-    about: Bugs in VYRA Music Desktop belong in the Desktop repository
   - name: Security vulnerability
-    url: https://github.com/EchoMusicApp/Echo-Music/blob/main/SECURITY.md
+    url: https://github.com/jayanth36951/VYRA-MUSIC/blob/feature/vyra-complete-rebrand/SECURITY.md
     about: Report security issues privately — never in a public issue
+  - name: Latest VYRA Music Releases
+    url: https://github.com/jayanth36951/VYRA-MUSIC/releases/latest
+    about: Download the latest VYRA Music APK and review release notes
