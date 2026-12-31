@@ -384,7 +384,7 @@ dependencies {
   implementation(libs.zxing.core)
   implementation(libs.androidx.core.splashscreen)
   implementation(libs.ffmpeg.kit.audio)
-  implementation("io.github.dokar3:quickjs-kt-android:1.0.14")
+  implementation("io.github.dokar3:quickjs-kt-android:1.1.4")
   implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
   testImplementation(libs.junit)
