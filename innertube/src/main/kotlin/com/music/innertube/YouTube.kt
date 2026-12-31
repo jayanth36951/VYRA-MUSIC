@@ -8,10 +8,8 @@ import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.BrowseEndpoint
 import com.music.innertube.models.GridRenderer
 import com.music.innertube.models.MediaInfo
-import com.music.innertube.models.MusicCarouselShelfRenderer
 import com.music.innertube.models.MusicResponsiveListItemRenderer
 import com.music.innertube.models.MusicShelfRenderer
-import com.music.innertube.models.MusicTwoRowItemRenderer
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.Run
 import com.music.innertube.models.SearchSuggestions

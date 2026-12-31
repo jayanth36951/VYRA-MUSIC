@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature or improvement for Echo Music (Android). Incomplete requests are closed.
+description: Suggest a new feature or improvement for VYRA Music (Android). Incomplete requests are closed.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -27,7 +27,7 @@ body:
     id: solution
     attributes:
       label: Proposed solution
-      description: What exactly should Echo Music do? Describe the behaviour, where it appears in the UI, and any settings it needs.
+      description: What exactly should VYRA Music do? Describe the behaviour, where it appears in the UI, and any settings it needs.
     validations:
       required: true
   - type: textarea

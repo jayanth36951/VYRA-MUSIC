@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-  namespace = "com.music.echo.core"
+  namespace = "com.music.vyra.core"
   compileSdk = 37
   defaultConfig { minSdk = 26 }
   compileOptions {

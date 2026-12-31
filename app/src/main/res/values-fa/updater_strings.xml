@@ -54,24 +54,14 @@
 
 
     <string name="echo_music_title">VYRA Music</string>
-    <string name="developer_section">توسعه‌دهنده</string>
-    <string name="collaborator_section">همکاران</string>
     <string name="app_info_section">اطلاعات برنامه</string>
-    <string name="community_section">انجمن</string>
-    <string name="developer_name">echoDH P ASHOKAN</string>
-    <string name="app_developer">توسعه‌دهنده اصلی</string>
     <string name="website">وب‌سایت</string>
-    <string name="collaborator_tboyke">T-Boyke</string>
-    <string name="collaborator_role">همکار</string>
     <string name="installed_date_title">تاریخ نصب</string>
     <string name="view_version_history">مشاهده تاریخچه نسخه‌ها</string>
     <string name="github_repository">مخزن گیت‌هاب</string>
     <string name="view_source_code">مشاهده سورس کد</string>
-    <string name="see_community_heroes">مشاهده قهرمانان انجمن ما</string>
     <string name="report_issue_title_about">گزارش مشکل</string>
     <string name="bugs_feedback">باگ‌ها و بازخوردها</string>
-    <string name="donate">حمایت مالی (Donate)</string>
-    <string name="support_development">حمایت از توسعه برنامه</string>
     <string name="beta_updates">به‌روزرسانی‌های آزمایشی (Beta)</string>
     <string name="beta_updates_subtitle">اگر مایل به دریافت نسخه‌های آزمایشی و بتا هستید این گزینه را فعال کنید (مانند b5.0.1)</string>
     <string name="on_latest_version">شما از آخرین نسخه استفاده می‌کنید</string>

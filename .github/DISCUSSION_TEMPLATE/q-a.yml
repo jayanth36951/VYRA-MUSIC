@@ -4,7 +4,7 @@ body:
       value: |
         Thanks for asking. Please search existing discussions and issues first — your question may already be answered.
 
-        Bugs and crashes belong in Issues using the bug template, not in Discussions. Use Q&A for questions about using Echo Music, with one question per discussion and a clear, specific title.
+        Bugs and crashes belong in Issues using the bug template, not in Discussions. Use Q&A for questions about using VYRA Music, with one question per discussion and a clear, specific title.
   - type: textarea
     id: question
     attributes:
@@ -16,7 +16,7 @@ body:
   - type: input
     id: app-version
     attributes:
-      label: Echo Music version
+      label: VYRA Music version
       description: The exact version from Settings, for example v1.4.13.
       placeholder: v1.4.13
     validations:

@@ -44,7 +44,7 @@ jobs:
             if (item.user && (item.user.type === 'Bot' || item.user.login.endsWith('[bot]'))) return;
             if (isPR && item.draft) return;
 
-            const BUG_HEADINGS = ["Description", "Steps to reproduce", "Expected behaviour", "Actual behaviour", "Screenshots or screen recording", "Echo Music version", "Device model", "Android version and ROM", "How often does it happen?", "Crash logs", "Confirmations"];
+            const BUG_HEADINGS = ["Description", "Steps to reproduce", "Expected behaviour", "Actual behaviour", "Screenshots or screen recording", "VYRA Music version", "Device model", "Android version and ROM", "How often does it happen?", "Crash logs", "Confirmations"];
             const FEATURE_HEADINGS = ["Problem", "Proposed solution", "Alternatives considered", "Mockups or reference screenshots", "Confirmations"];
             const UI_PATTERNS = ["ui/", "res/", "\\.xml$", "player/", "themes?/"].map(p => new RegExp(p, 'i'));
             const MEDIA = /(!\[|<img|user-attachments\/assets|githubusercontent|\.(png|jpe?g|gif|webp|mp4|mov)(\?|\)|\s|$))/i;

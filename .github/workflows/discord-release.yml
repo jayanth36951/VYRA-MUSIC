@@ -31,7 +31,7 @@ jobs:
               raise SystemExit("DISCORD_RELEASE_WEBHOOK secret is not set")
 
           repo = os.environ["REPO_NAME"]
-          app = "Echo Music Desktop" if repo == "Desktop" else "Echo Music"
+          app = "VYRA Music Desktop" if repo == "Desktop" else "VYRA Music"
           tag = os.environ["RELEASE_TAG"]
           raw = subprocess.check_output(
               ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{tag}"],
@@ -97,13 +97,13 @@ jobs:
                   {"name": "Version", "value": tag, "inline": True},
                   {"name": "Download", "value": f"[GitHub Release]({url})", "inline": True},
               ],
-              "footer": {"text": "Echo Music - free and open-source music player"},
+              "footer": {"text": "VYRA Music - free and open-source music player"},
           }
           if image:
               embed["image"] = {"url": image}
 
           payload = {
-              "username": "Echo Music",
+              "username": "VYRA Music",
               "content": f"@everyone **{app} {tag} is out!**",
               "allowed_mentions": {"parse": ["everyone"]},
               "embeds": [embed],

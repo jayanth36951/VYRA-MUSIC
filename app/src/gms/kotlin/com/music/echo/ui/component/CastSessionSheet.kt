@@ -1,4 +1,4 @@
-package echo.music.iad1tya.ui.component
+package vyra.music.nikk21.ui.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,9 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
-import echo.music.iad1tya.models.MediaMetadata
+import vyra.music.nikk21.LocalPlayerConnection
+import com.vyra.music.R
+import vyra.music.nikk21.models.MediaMetadata
 import timber.log.Timber
 
 /**

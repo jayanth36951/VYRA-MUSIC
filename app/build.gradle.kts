@@ -31,7 +31,7 @@ if (hasGoogleServicesConfig) {
 }
 
 android {
-  namespace = "echo.music.iad1tya"
+  namespace = "com.vyra.music"
   compileSdk = 37
   ndkVersion = "28.2.13676358"
 
@@ -70,6 +70,21 @@ android {
       "String",
       "FLOW_NEURO_API_KEY",
       project.findProperty("FLOW_NEURO_API_KEY")?.toString()?.let { "\"$it\"" } ?: "\"\"",
+    )
+
+    // GitHub Releases update source (from git origin https://github.com/jayanth36951/VYRA-MUSIC)
+    val githubOwner =
+      project.findProperty("VYRA_GITHUB_OWNER")?.toString()?.takeIf { it.isNotBlank() }
+        ?: "jayanth36951"
+    val githubRepo =
+      project.findProperty("VYRA_GITHUB_REPO")?.toString()?.takeIf { it.isNotBlank() }
+        ?: "VYRA-MUSIC"
+    buildConfigField("String", "GITHUB_OWNER", "\"$githubOwner\"")
+    buildConfigField("String", "GITHUB_REPOSITORY", "\"$githubRepo\"")
+    buildConfigField(
+      "String",
+      "GITHUB_RELEASES_API",
+      "\"https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest\"",
     )
 
     // add nightly build label support
@@ -366,6 +381,7 @@ dependencies {
   implementation(libs.lottie.compose)
   implementation("androidx.compose.material:material-icons-extended:1.7.8")
   implementation(libs.work.runtime.ktx)
+  implementation(libs.zxing.core)
   implementation(libs.androidx.core.splashscreen)
   implementation(libs.ffmpeg.kit.audio)
   implementation("io.github.dokar3:quickjs-kt-android:1.0.14")

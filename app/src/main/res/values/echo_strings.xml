@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="explore">Explore</string>
+    <string name="explore">Discover</string>
+    <string name="discover">Discover</string>
+    <string name="profile">Profile</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_Suggestions">Suggestions</string>
     <string name="tab_album">Album</string>
@@ -596,7 +598,7 @@
     <string name="eq_preset_dirac_game">Dirac Game</string>
     <string name="eq_enable_title">Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_echo">Echo Signature</string>
+    <string name="eq_label_echo">VYRA Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -643,25 +645,25 @@
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="queue_widget_description">Music player with queue preview</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
-    <string name="widget_music_player">Echo Classic (4×1)</string>
-    <string name="widget_turntable">Echo Classic Turntable (2×2)</string>
-    <string name="widget_modern_name">Echo Modern (4×2)</string>
+    <string name="widget_music_player">VYRA Classic (4×1)</string>
+    <string name="widget_turntable">VYRA Classic Turntable (2×2)</string>
+    <string name="widget_modern_name">VYRA Modern (4×2)</string>
     <string name="widget_modern_desc">Sleek player with progress bar, favorite, and library controls</string>
-    <string name="widget_device_name">Echo Stream (4×2)</string>
+    <string name="widget_device_name">VYRA Stream (4×2)</string>
     <string name="widget_device_desc">Modern card showing active playback device and audio output</string>
-    <string name="widget_square_name">Echo Compact (2×2)</string>
+    <string name="widget_square_name">VYRA Compact (2×2)</string>
     <string name="widget_square_desc">Minimal square player with vibrant glowing controls</string>
-    <string name="widget_showcase_name">Echo Showcase (4×4)</string>
+    <string name="widget_showcase_name">VYRA Showcase (4×4)</string>
     <string name="widget_showcase_desc">Expanded hero card with full artwork banner and branded header</string>
-    <string name="widget_slim_name">Echo Pill (4×1)</string>
+    <string name="widget_slim_name">VYRA Pill (4×1)</string>
     <string name="widget_slim_desc">Ultra-compact horizontal strip with live playback progress</string>
-    <string name="widget_vinyl_name">Echo Vinyl Disc (Square)</string>
+    <string name="widget_vinyl_name">VYRA Vinyl Disc (Square)</string>
     <string name="widget_vinyl_desc">Realistic spinning vinyl turntable with tonearm and frosted dark glass</string>
-    <string name="widget_aurora_name">Echo Aurora Studio (4×2)</string>
+    <string name="widget_aurora_name">VYRA Aurora Studio (4×2)</string>
     <string name="widget_aurora_desc">Aurora glassmorphism card with synchronized lyrics, device switcher, and glowing controls</string>
-    <string name="widget_vintage_name">Echo Vintage Turntable (4×2)</string>
+    <string name="widget_vintage_name">VYRA Vintage Turntable (4×2)</string>
     <string name="widget_vintage_desc">Warm parchment retro turntable with spinning vinyl disc and chocolate accents</string>
-    <string name="widget_adaptive_name">Echo Adaptive Player</string>
+    <string name="widget_adaptive_name">VYRA Adaptive Player</string>
     <string name="widget_adaptive_desc">Adaptive 2-in-1 player that expands to show upcoming songs queue</string>
     <string name="widget_queue_empty">No upcoming songs</string>
 
@@ -1110,7 +1112,7 @@
     <string name="local_songs_empty_desc">Open settings from the top bar and run a device scan to find offline audio on this device.</string>
     <string name="local_songs_no_matches_desc">Try a different song, artist, or album name.</string>
     <!-- Music Recognizer Widget strings -->
-    <string name="widget_recognizer_name">Echo Recognizer (1×1)</string>
+    <string name="widget_recognizer_name">VYRA Recognizer (1×1)</string>
     <string name="widget_recognizer_description">Identify songs playing around you directly from your home screen</string>
     <string name="widget_recognizer_tap_to_search">Tap to identify a song</string>
     <string name="widget_recognizer_listening">Listening…</string>
@@ -1124,7 +1126,7 @@
     <string name="widget_recognizer_channel_name">Music Recognition</string>
     <string name="widget_recognizer_channel_desc">Shows a notification while identifying a song from the widget</string>
     <string name="widget_recognizer_notification_text">Recording audio to identify the song…</string>
-    <string name="widget_playlists">Echo Playlists (4×2)</string>
+    <string name="widget_playlists">VYRA Playlists (4×2)</string>
     <string name="widget_playlists_description">Playlist shortcuts with mini-player controls</string>
 
     <string name="choose_something_below">Choose something below</string>

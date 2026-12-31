@@ -1,11 +1,11 @@
 package echo.music.core.mapping
 
-import echo.music.iad1tya.db.entities.AlbumEntity
-import echo.music.iad1tya.db.entities.ArtistEntity
-import echo.music.iad1tya.db.entities.Playlist as DbPlaylist
-import echo.music.iad1tya.db.entities.PlaylistEntity
-import echo.music.iad1tya.db.entities.Song as DbSong
-import echo.music.iad1tya.db.entities.SongEntity
+import vyra.music.nikk21.db.entities.AlbumEntity
+import vyra.music.nikk21.db.entities.ArtistEntity
+import vyra.music.nikk21.db.entities.Playlist as DbPlaylist
+import vyra.music.nikk21.db.entities.PlaylistEntity
+import vyra.music.nikk21.db.entities.Song as DbSong
+import vyra.music.nikk21.db.entities.SongEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a reproducible bug in Echo Music (Android). Incomplete reports are closed.
+description: Report a reproducible bug in VYRA Music (Android). Incomplete reports are closed.
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -9,7 +9,7 @@ body:
         ## Before you submit
 
         - Search existing issues first — duplicates are closed.
-        - Update to the **latest Echo Music release** and confirm the bug still happens.
+        - Update to the **latest VYRA Music release** and confirm the bug still happens.
         - Support questions and setup help belong on [Discord](https://discord.gg/Xt5hgsJJuA), not here.
         - Desktop bugs belong in [EchoMusicApp/Desktop](https://github.com/EchoMusicApp/Desktop/issues/new/choose).
 
@@ -30,7 +30,7 @@ body:
       label: Steps to reproduce
       description: Exact steps, starting from opening the app. Someone else must be able to reproduce it from these steps alone.
       placeholder: |
-        1. Open Echo Music
+        1. Open VYRA Music
         2. Go to Library > Downloaded
         3. Tap any song
         4. Playback stays on "Loading"
@@ -60,7 +60,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Echo Music version
+      label: VYRA Music version
       description: Settings > About shows the version. Reports on old versions are closed.
       placeholder: e.g. 1.4.12
     validations:
@@ -103,7 +103,7 @@ body:
       options:
         - label: I searched existing issues and this is not a duplicate
           required: true
-        - label: I am on the latest Echo Music release and the bug still happens
+        - label: I am on the latest VYRA Music release and the bug still happens
           required: true
         - label: I attached a screenshot or screen recording above
           required: true
