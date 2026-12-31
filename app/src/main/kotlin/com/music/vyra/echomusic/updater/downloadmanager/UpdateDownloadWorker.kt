@@ -128,6 +128,14 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
 
         val totalBytes = connection.contentLengthLong
+        if (totalBytes > 0L) {
+          val requiredBytes = totalBytes + 32L * 1024L * 1024L
+          if (downloadDir.usableSpace in 1L until requiredBytes) {
+            val msg = "Not enough storage space to download this update. Free some space and retry."
+            DownloadNotificationManager.showDownloadFailed(version, msg)
+            return@withContext Result.failure(workDataOf("error" to msg))
+          }
+        }
         var bytesRead: Int
         var totalBytesRead = 0L
         var lastPercent = -1
@@ -236,6 +244,9 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             Result.failure(workDataOf("error" to verification.reason))
           }
         }
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        if (pendingFile.exists()) pendingFile.delete()
+        throw e
       } catch (e: SecurityException) {
         if (pendingFile.exists()) pendingFile.delete()
         val msg = e.message ?: "Blocked untrusted download source."
@@ -243,7 +254,13 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         Result.failure(workDataOf("error" to msg))
       } catch (e: IOException) {
         if (pendingFile.exists()) pendingFile.delete()
-        val msg = e.message ?: context.getString(R.string.download_failed)
+        val rawMsg = e.message.orEmpty()
+        val msg =
+          if (rawMsg.contains("ENOSPC", ignoreCase = true) || rawMsg.contains("No space left", ignoreCase = true)) {
+            "Not enough storage space to finish downloading the update."
+          } else {
+            rawMsg.ifBlank { context.getString(R.string.download_failed) }
+          }
         DownloadNotificationManager.showDownloadFailed(version, msg)
         Result.failure(workDataOf("error" to msg))
       } catch (e: Exception) {

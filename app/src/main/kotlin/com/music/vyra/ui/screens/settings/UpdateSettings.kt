@@ -300,7 +300,12 @@ fun UpdateSettings(
           saveUpdateAvailableState(context, false)
           readyApkFile = null
           phase = UpdateCenterPhase.UP_TO_DATE
-          statusDetail = "Running the latest ${if (useBeta) "beta/stable" else "stable"} release."
+          statusDetail =
+            if (result.latestRelease == null) {
+              "No published release found yet on GitHub (${VyraUpdateConfig.owner}/${VyraUpdateConfig.repository})."
+            } else {
+              "Running the latest ${if (useBeta) "beta/stable" else "stable"} release."
+            }
         }
         is VyraUpdateCheckResult.MissingCompatibleAsset -> {
           latestRelease = result.release
@@ -408,7 +413,16 @@ fun UpdateSettings(
     containerColor = Color.Transparent,
     topBar = {
       TopAppBar(
-        title = { Text("VYRA Update Center", fontWeight = FontWeight.Bold) },
+        title = {
+          Column {
+            Text("VYRA Update Center", fontWeight = FontWeight.Bold)
+            Text(
+              text = "Stay updated. Experience what's new.",
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.onSurfaceVariant,
+            )
+          }
+        },
         navigationIcon = {
           IconButton(onClick = { navController.navigateUp() }) {
             Icon(painterResource(R.drawable.arrow_back), contentDescription = "Back")
@@ -916,6 +930,97 @@ fun UpdateSettings(
                   Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                   Spacer(Modifier.width(4.dp))
                   Text("Clear APK")
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 4. OFFICIAL LINKS
+      item {
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        VyraThemedCard(modifier = Modifier.fillMaxWidth()) {
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Text(
+              text = "Official Links",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              color = colors.onSurface,
+            )
+            Text(
+              text = "All updates are downloaded exclusively from GitHub Releases. Update checks run on launch (6-hour cache) and manually here.",
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.onSurfaceVariant,
+            )
+            val links =
+              listOf(
+                Triple(
+                  "Official GitHub Repository",
+                  "${VyraUpdateConfig.owner}/${VyraUpdateConfig.repository}",
+                  VyraUpdateConfig.repoHtmlUrl,
+                ),
+                Triple(
+                  "Download Latest Version",
+                  "github.com/${VyraUpdateConfig.owner}/${VyraUpdateConfig.repository}/releases/latest",
+                  "${VyraUpdateConfig.releasesHtmlUrl}/latest",
+                ),
+                Triple(
+                  "View Release Notes",
+                  latestRelease?.tagName?.let { "Release $it" } ?: "All GitHub Releases",
+                  latestRelease?.htmlUrl ?: VyraUpdateConfig.releasesHtmlUrl,
+                ),
+                Triple(
+                  "Report a Bug",
+                  "Open an issue on GitHub",
+                  "${VyraUpdateConfig.repoHtmlUrl}/issues/new",
+                ),
+                Triple(
+                  "Contact Developer",
+                  "github.com/${VyraUpdateConfig.owner}",
+                  "https://github.com/${VyraUpdateConfig.owner}",
+                ),
+              )
+            links.forEachIndexed { idx, (label, sub, url) ->
+              if (idx > 0) HorizontalDivider(color = colors.outline.copy(alpha = 0.12f))
+              androidx.compose.material3.Surface(
+                onClick = {
+                  runCatching { uriHandler.openUri(url) }.onFailure {
+                    Toast.makeText(context, "Unable to open link", Toast.LENGTH_SHORT).show()
+                  }
+                },
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = label,
+                      style = MaterialTheme.typography.bodyMedium,
+                      fontWeight = FontWeight.Medium,
+                      color = colors.onSurface,
+                    )
+                    Text(
+                      text = sub,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = colors.onSurfaceVariant,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+                  Text(
+                    text = "Open",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.primary,
+                    fontWeight = FontWeight.SemiBold,
+                  )
                 }
               }
             }

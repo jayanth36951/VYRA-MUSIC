@@ -667,6 +667,8 @@ suspend fun fetchLatestVyraRelease(
         deviceSdk = deviceSdk,
         betaEnabled = betaEnabled,
       )
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
     } catch (e: SecurityException) {
       VyraUpdateCheckResult.Error(e.message ?: "Blocked untrusted update source.")
     } catch (e: java.net.UnknownHostException) {
