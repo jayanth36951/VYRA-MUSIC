@@ -48,17 +48,12 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -105,7 +99,6 @@ import com.vyra.music.R
 import vyra.music.nikk21.constants.SupportBuyMeACoffeeUrlKey
 import vyra.music.nikk21.constants.SupportCurrencyKey
 import vyra.music.nikk21.constants.SupportCustomAmountKey
-import vyra.music.nikk21.constants.SupportEnabledKey
 import vyra.music.nikk21.constants.SupportPayPalUrlKey
 import vyra.music.nikk21.constants.SupportPaymentMethodKey
 import vyra.music.nikk21.constants.SupportSelectedAmountKey
@@ -131,22 +124,20 @@ fun SupportDeveloperScreen(
   val colors = MaterialTheme.colorScheme
   val animationsAllowed = vyra.animationsEnabled && !vyra.reducedMotion
 
-  // Persisted Support configuration
-  val (supportEnabled, onSupportEnabledChange) =
-    rememberPreference(SupportEnabledKey, defaultValue = true)
+  // Persisted Support preferences
   val (selectedAmountPref, onSelectedAmountChange) =
     rememberPreference(SupportSelectedAmountKey, defaultValue = VyraSupportConfig.DEFAULT_AMOUNT)
   val (customAmountPref, onCustomAmountChange) =
     rememberPreference(SupportCustomAmountKey, defaultValue = "")
-  val (paymentMethodPref, onPaymentMethodChange) =
+  val (paymentMethodPref) =
     rememberPreference(SupportPaymentMethodKey, defaultValue = SupportPaymentMethod.UPI.id)
-  val (currencyPref, onCurrencyChange) =
+  val (currencyPref) =
     rememberPreference(SupportCurrencyKey, defaultValue = VyraSupportConfig.DEFAULT_CURRENCY)
-  val (upiIdPref, onUpiIdChange) =
+  val (upiIdPref) =
     rememberPreference(SupportUpiIdKey, defaultValue = VyraSupportConfig.DEFAULT_UPI_ID)
-  val (bmacUrlPref, onBmacUrlChange) =
+  val (bmacUrlPref) =
     rememberPreference(SupportBuyMeACoffeeUrlKey, defaultValue = "")
-  val (paypalUrlPref, onPaypalUrlChange) =
+  val (paypalUrlPref) =
     rememberPreference(SupportPayPalUrlKey, defaultValue = "")
 
   val activePaymentMethod = SupportPaymentMethod.fromId(paymentMethodPref)
@@ -179,10 +170,6 @@ fun SupportDeveloperScreen(
   var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
   var isGeneratingQr by remember { mutableStateOf(false) }
   var upiReturnedNoteVisible by rememberSaveable { mutableStateOf(false) }
-  var showConfigSection by rememberSaveable { mutableStateOf(false) }
-  var upiDraft by remember(upiIdPref) { mutableStateOf(upiIdPref) }
-  var bmacDraft by remember(bmacUrlPref) { mutableStateOf(bmacUrlPref) }
-  var paypalDraft by remember(paypalUrlPref) { mutableStateOf(paypalUrlPref) }
 
   LaunchedEffect(upiUri) {
     if (upiUri == null) {
@@ -664,7 +651,7 @@ fun SupportDeveloperScreen(
                   else "",
               subtitle =
                 if (VyraSupportConfig.isValidHttpsUrl(bmacUrlPref)) bmacUrlPref
-                else "Configure your HTTPS link in Support Settings below",
+                else "Link not configured yet",
               isConfigured = VyraSupportConfig.isValidHttpsUrl(bmacUrlPref),
               onClick = {
                 if (VyraSupportConfig.isValidHttpsUrl(bmacUrlPref)) {
@@ -672,10 +659,9 @@ fun SupportDeveloperScreen(
                     Toast.makeText(context, "Could not open browser link.", Toast.LENGTH_SHORT).show()
                   }
                 } else {
-                  showConfigSection = true
                   Toast.makeText(
                     context,
-                    "Add a Buy Me a Coffee HTTPS URL in Support Settings.",
+                    "Buy Me a Coffee link is not configured yet.",
                     Toast.LENGTH_SHORT,
                   ).show()
                 }
@@ -690,7 +676,7 @@ fun SupportDeveloperScreen(
                   if (activePaymentMethod == SupportPaymentMethod.PAYPAL) " · Preferred" else "",
               subtitle =
                 if (VyraSupportConfig.isValidHttpsUrl(paypalUrlPref)) paypalUrlPref
-                else "Configure your HTTPS link in Support Settings below",
+                else "Link not configured yet",
               isConfigured = VyraSupportConfig.isValidHttpsUrl(paypalUrlPref),
               onClick = {
                 if (VyraSupportConfig.isValidHttpsUrl(paypalUrlPref)) {
@@ -698,10 +684,9 @@ fun SupportDeveloperScreen(
                     Toast.makeText(context, "Could not open browser link.", Toast.LENGTH_SHORT).show()
                   }
                 } else {
-                  showConfigSection = true
                   Toast.makeText(
                     context,
-                    "Add a PayPal HTTPS URL in Support Settings.",
+                    "PayPal link is not configured yet.",
                     Toast.LENGTH_SHORT,
                   ).show()
                 }
@@ -747,207 +732,6 @@ fun SupportDeveloperScreen(
         }
       }
 
-      // 7. Expandable Support Settings Configuration
-      item {
-        VyraThemedCard(
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-            Row(
-              modifier =
-                Modifier.fillMaxWidth().clickable { showConfigSection = !showConfigSection },
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-              ) {
-                Icon(
-                  imageVector = Icons.Rounded.Tune,
-                  contentDescription = null,
-                  tint = colors.primary,
-                  modifier = Modifier.size(20.dp),
-                )
-                Column {
-                  Text(
-                    text = "Support Settings",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                  )
-                  Text(
-                    text = "Visibility, currency, payment method & URLs",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                  )
-                }
-              }
-              Icon(
-                imageVector =
-                  if (showConfigSection) Icons.Rounded.KeyboardArrowUp
-                  else Icons.Rounded.KeyboardArrowDown,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-              )
-            }
-
-            AnimatedVisibility(visible = showConfigSection) {
-              Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-              ) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = "Show in Settings",
-                      style = MaterialTheme.typography.bodyMedium,
-                      fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                      text = "Display Buy Me a Coffee inside the Settings menu",
-                      style = MaterialTheme.typography.bodySmall,
-                      color = colors.onSurfaceVariant,
-                    )
-                  }
-                  Switch(
-                    checked = supportEnabled,
-                    onCheckedChange = onSupportEnabledChange,
-                  )
-                }
-
-                HorizontalDivider(color = colors.outline.copy(alpha = 0.14f))
-
-                Text(
-                  text = "Preferred payment method",
-                  style = MaterialTheme.typography.labelLarge,
-                  fontWeight = FontWeight.SemiBold,
-                )
-                FlowRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                  SupportPaymentMethod.entries.forEach { method ->
-                    FilterChip(
-                      selected = activePaymentMethod == method,
-                      onClick = { onPaymentMethodChange(method.id) },
-                      label = { Text(method.label, maxLines = 1) },
-                    )
-                  }
-                }
-
-                Text(
-                  text = "Currency",
-                  style = MaterialTheme.typography.labelLarge,
-                  fontWeight = FontWeight.SemiBold,
-                )
-                FlowRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                  VyraSupportConfig.SUPPORTED_CURRENCIES.forEach { code ->
-                    FilterChip(
-                      selected = activeCurrency == code,
-                      onClick = { onCurrencyChange(code) },
-                      label = { Text("${VyraSupportConfig.currencySymbol(code)} $code") },
-                    )
-                  }
-                }
-
-                OutlinedTextField(
-                  value = upiDraft,
-                  onValueChange = { upiDraft = it },
-                  label = { Text("UPI ID") },
-                  singleLine = true,
-                  isError = upiDraft.isNotBlank() && !VyraSupportConfig.isValidUpiId(upiDraft),
-                  supportingText = {
-                    Text(
-                      if (upiDraft.isNotBlank() && !VyraSupportConfig.isValidUpiId(upiDraft)) {
-                        "Invalid UPI ID format (expected name@provider)."
-                      } else {
-                        "Default: ${VyraSupportConfig.DEFAULT_UPI_ID}"
-                      },
-                    )
-                  },
-                  trailingIcon = {
-                    IconButton(
-                      onClick = {
-                        upiDraft = VyraSupportConfig.DEFAULT_UPI_ID
-                        onUpiIdChange(VyraSupportConfig.DEFAULT_UPI_ID)
-                      },
-                    ) {
-                      Icon(
-                        imageVector = Icons.Rounded.RestartAlt,
-                        contentDescription = "Reset UPI ID",
-                      )
-                    }
-                  },
-                  modifier = Modifier.fillMaxWidth(),
-                )
-
-                OutlinedTextField(
-                  value = bmacDraft,
-                  onValueChange = { bmacDraft = it },
-                  label = { Text("Buy Me a Coffee URL (HTTPS)") },
-                  placeholder = { Text("https://buymeacoffee.com/yourname") },
-                  singleLine = true,
-                  isError = bmacDraft.isNotBlank() && !VyraSupportConfig.isValidHttpsUrl(bmacDraft),
-                  modifier = Modifier.fillMaxWidth(),
-                )
-
-                OutlinedTextField(
-                  value = paypalDraft,
-                  onValueChange = { paypalDraft = it },
-                  label = { Text("PayPal URL (HTTPS)") },
-                  placeholder = { Text("https://paypal.me/yourname") },
-                  singleLine = true,
-                  isError =
-                    paypalDraft.isNotBlank() && !VyraSupportConfig.isValidHttpsUrl(paypalDraft),
-                  modifier = Modifier.fillMaxWidth(),
-                )
-
-                Button(
-                  onClick = {
-                    val trimmedUpi = upiDraft.trim()
-                    if (!VyraSupportConfig.isValidUpiId(trimmedUpi)) {
-                      Toast.makeText(context, "Enter a valid UPI ID.", Toast.LENGTH_SHORT).show()
-                      return@Button
-                    }
-                    if (bmacDraft.isNotBlank() && !VyraSupportConfig.isValidHttpsUrl(bmacDraft)) {
-                      Toast.makeText(
-                        context,
-                        "Buy Me a Coffee URL must start with https://",
-                        Toast.LENGTH_SHORT,
-                      ).show()
-                      return@Button
-                    }
-                    if (paypalDraft.isNotBlank() && !VyraSupportConfig.isValidHttpsUrl(paypalDraft)) {
-                      Toast.makeText(
-                        context,
-                        "PayPal URL must start with https://",
-                        Toast.LENGTH_SHORT,
-                      ).show()
-                      return@Button
-                    }
-                    onUpiIdChange(trimmedUpi)
-                    onBmacUrlChange(bmacDraft.trim())
-                    onPaypalUrlChange(paypalDraft.trim())
-                    Toast.makeText(context, "Support settings saved.", Toast.LENGTH_SHORT).show()
-                  },
-                  shape = CircleShape,
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Text("Save Configuration", fontWeight = FontWeight.SemiBold)
-                }
-              }
-            }
-          }
-        }
-      }
     }
   }
 }
