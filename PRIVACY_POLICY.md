@@ -1,145 +1,60 @@
-# Privacy Policy for Echo Music App
+# Privacy Policy & Data Controls — VYRA Music
 
-## Introduction
+## Overview
 
-Echo Music ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application (the "App").
+VYRA Music is designed so that you stay in control of your music, settings, and privacy. This document explains what is stored on your device and how to operate and control the app's privacy and data features.
 
-## Information We Collect
+## Data Stored on Your Device
 
-### 1. Personal Information
-- **Account Information**: When you log in to Spotify or YouTube, we may collect your username and basic profile information
-- **Usage Data**: We collect information about how you use the App, including:
-  - Songs played, paused, and skipped
-  - Playlists created and modified
-  - Search queries
-  - App settings and preferences
-  - Screen views and user interactions
+Core library and preference data is stored locally on your device:
 
-### 2. Device Information
-- **Device Details**: Device model, operating system version, and unique device identifiers
-- **App Performance**: Crash reports and performance metrics to improve app stability
-- **Network Information**: IP address and network type for analytics purposes
+- **Library & Playlists**: Saved songs, albums, artists, custom playlists, and downloaded tracks.
+- **Listening History & Taste Data**: Local playback history and recommendation exclusions used for **For You**, **My Music DNA**, and **Create from Taste**.
+- **App Preferences**: Theme customizations, launcher icon selection, playback settings, update settings, and optional API configurations.
+- **Offline Cache**: Cached audio and artwork stored to speed up playback and reduce data usage.
 
-### 3. Music Data
-- **Local Music Library**: Access to your device's music files for playback
-- **Streaming Data**: Information about songs streamed from YouTube Music and Spotify
-- **Playlist Data**: Your created playlists and song collections
+VYRA Music does not sell, trade, or rent your personal data.
 
-## How We Use Your Information
+## How to Operate & Control Your App Data
 
-### 1. App Functionality
-- Provide music streaming and playback services
-- Manage your playlists and music library
-- Sync your preferences across devices
-- Enable search and discovery features
+### 1. Control Your Accounts & Integrations
+- Open **Settings → Account** to connect or disconnect optional accounts at any time.
+- Open **Library → Spotify** to manage your separate Spotify library independently from your local music.
+- No account is required to play local audio files or use the offline **Local Taste Engine**.
 
-### 2. Analytics and Improvement
-- **Google Analytics Firebase**: We use Firebase Analytics to understand app usage patterns and improve user experience
-- **Crash Reporting**: We collect crash reports to identify and fix bugs
-- **Performance Monitoring**: We monitor app performance to ensure smooth operation
+### 2. Control AI & Recommendations
+- Open **Settings → AI Hub** to manage AI features.
+- **My Music DNA** and **Local Taste Engine** operate locally on your device database without requiring an external API key.
+- In the **AI Music Assistant**, use the **"Use top artist history"** toggle to control whether your local listening history is referenced.
+- Tap the **Reset** icon in **My Music DNA** to clear recommendation exclusions.
+- If you add a personal AI provider API key under **AI Hub → Settings**, it stays stored locally in your device's app preferences and is never hardcoded into the app.
 
-### 3. Personalization
-- Recommend music based on your listening habits
-- Customize the app interface according to your preferences
-- Remember your settings and preferences
+### 3. Control Playback, History & Storage
+- Clear listening history, search history, audio cache, and image cache anytime from **Settings → Privacy** or **Settings → Storage**.
+- Manage or remove offline downloaded tracks directly from **Library → Downloads**.
+- Manage permissions (**Notifications**, **Storage / Audio**, **Install unknown apps** for updates) from your Android device's **App Info → Permissions** screen.
 
-## Data Sharing and Disclosure
+### 4. Control App Updates
+- Open **Settings → Update Center** to control automatic update checks, update notifications, release channel (**Stable** vs **Beta**), and **Wi-Fi only** downloads.
+- Update checks only query public release metadata from GitHub and never send your music library or listening history.
+- Downloaded update APKs are verified for matching package name, higher `versionCode`, SHA-256 checksum, and matching signing certificate before Android's installer opens.
 
-### 1. Third-Party Services
-- **YouTube Music**: We integrate with YouTube Music for streaming content
-- **Spotify**: We integrate with Spotify for music streaming and lyrics
-- **Google Analytics**: We share anonymized usage data with Google Analytics Firebase
+### 5. Control Appearance & Backup
+- Open **Settings → Appearance → Theme** (**VYRA Customize Studio**) to customize or reset themes and export/import theme JSON locally.
+- Open **Settings → Appearance → App Icon** (**VYRA Icon Studio**) to switch your launcher icon anytime.
+- Use **Backup & Restore** to export or restore your local library and settings without losing data.
 
-### 2. No Sale of Personal Data
-We do not sell, trade, or rent your personal information to third parties for marketing purposes.
-
-### 3. Legal Requirements
-We may disclose your information if required by law or to protect our rights and safety.
-
-## Data Storage and Security
-
-### 1. Local Storage
-- Your music playlists and preferences are stored locally on your device
-- We use secure local storage to protect your data
-
-### 2. Cloud Storage
-- Some data may be synced to cloud services (Spotify, YouTube) as per their privacy policies
-- We use industry-standard security measures to protect your data
-
-### 3. Data Retention
-- We retain analytics data for up to 2 years
-- Local app data is retained until you uninstall the app or clear app data
-
-## Your Rights and Choices
-
-### 1. Data Access
-- You can view your data through the app settings
-- You can export your playlists and preferences
-
-### 2. Data Deletion
-- Uninstalling the app will remove all local data
-- You can clear app data through device settings
-- Contact us to request deletion of any stored data
-
-### 3. Privacy Controls
-- You can disable analytics in app settings
-- You can control which services you connect to
-- You can manage permissions through your device settings
-
-## Third-Party Services
-
-### 1. YouTube Music
-- **Privacy Policy**: [YouTube Privacy Policy](https://policies.google.com/privacy)
-- **Data Collection**: YouTube may collect data about your music preferences and usage
-
-### 2. Spotify
-- **Privacy Policy**: [Spotify Privacy Policy](https://www.spotify.com/legal/privacy-policy/)
-- **Data Collection**: Spotify may collect data about your listening habits
-
-### 3. Google Analytics Firebase
-- **Privacy Policy**: [Google Privacy Policy](https://policies.google.com/privacy)
-- **Data Collection**: Google collects anonymized usage analytics
+### 6. Delete All Local Data
+- You can erase all locally stored data at any time by clearing **App Storage** in Android Settings or uninstalling VYRA Music.
 
 ## Children's Privacy
 
-Our App is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13.
+VYRA Music is not directed to children under 13 years of age and does not knowingly collect personal information from children.
 
-## International Users
+## Changes to This Policy
 
-If you are using our App from outside the United States, please note that your information may be transferred to, stored, and processed in the United States where our servers are located.
-
-## Changes to This Privacy Policy
-
-We may update this Privacy Policy from time to time. We will notify you of any changes by:
-- Posting the new Privacy Policy in the App
-- Updating the "Last Updated" date
-- Sending you a notification if significant changes are made
-
-## Contact Us
-
-If you have any questions about this Privacy Policy or our data practices, please contact us:
-
-- **GitHub**: [https://github.com/iad1tya/Echo-Music](https://github.com/iad1tya/Echo-Music)
-- **Issues**: [https://github.com/iad1tya/Echo-Music/issues](https://github.com/iad1tya/Echo-Music/issues)
-- **Discussions**: [https://github.com/iad1tya/Echo-Music/discussions](https://github.com/iad1tya/Echo-Music/discussions)
-
-## Data Protection Compliance
-
-This Privacy Policy complies with:
-- **GDPR** (General Data Protection Regulation) for EU users
-- **CCPA** (California Consumer Privacy Act) for California users
-- **PIPEDA** (Personal Information Protection and Electronic Documents Act) for Canadian users
-
-## Summary
-
-- We collect minimal personal information necessary for app functionality
-- We use Google Analytics Firebase for app improvement
-- We integrate with YouTube Music and Spotify for music streaming
-- We do not sell your personal data
-- You have control over your data and privacy settings
-- We are committed to protecting your privacy and being transparent about our practices
+We may update this document as VYRA Music evolves to reflect new controls and settings available inside the app.
 
 ---
 
-**By using Echo Music, you agree to the collection and use of information in accordance with this Privacy Policy.**
-
+**By using VYRA Music, you acknowledge how local data and app controls operate as described above.**
