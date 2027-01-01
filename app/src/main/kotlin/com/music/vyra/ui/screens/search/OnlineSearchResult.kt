@@ -284,7 +284,9 @@ fun OnlineSearchResult(
             else -> MaterialTheme.colorScheme.background
           },
         )
-        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
+        .windowInsetsPadding(
+          WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        ),
   ) {
     OutlinedTextField(
       value = query,
@@ -356,7 +358,10 @@ fun OnlineSearchResult(
           )
         },
       modifier =
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).onFocusChanged {
+        Modifier.fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .padding(top = 12.dp, bottom = 8.dp)
+          .onFocusChanged {
           focusState ->
           if (focusState.isFocused && !isInitialFocus) {
             isSearchFocused = true

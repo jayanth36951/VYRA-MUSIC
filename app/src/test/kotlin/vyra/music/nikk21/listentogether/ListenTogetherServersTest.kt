@@ -113,14 +113,15 @@ class ListenTogetherServersTest {
     val store = ListenTogetherServerStore(fetcher = { remoteServer })
 
     assertEquals(ListenTogetherServers.FALLBACK_SERVERS, store.servers)
-    assertEquals("wss://metroserverx.meowery.eu/ws", store.defaultServerUrl)
+    assertEquals("wss://devilmi-vivi-music-listen-together.hf.space", store.defaultServerUrl)
+    assertNotNull(store.findByUrl("wss://devilmi-vivi-music-listen-together.hf.space"))
     assertNotNull(store.findByUrl("wss://metroserverx.meowery.eu/ws"))
     assertNull(store.findByUrl("wss://unknown.example.com/ws"))
 
     store.refresh()
 
-    assertEquals(listOf(remoteServer), store.serversFlow.value)
-    assertEquals("wss://remote.example.com/ws", store.defaultServerUrl)
+    assertEquals(ListenTogetherServers.FALLBACK_SERVERS + remoteServer, store.serversFlow.value)
+    assertEquals("wss://devilmi-vivi-music-listen-together.hf.space", store.defaultServerUrl)
     assertEquals(remoteServer, store.findByUrl("wss://remote.example.com/ws"))
   }
 

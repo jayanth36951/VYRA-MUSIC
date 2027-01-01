@@ -34,6 +34,33 @@ lastfm-empty/build/
 
 # Logs
 *.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Signing keys, credentials & local secrets
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
+secrets.properties
+.env
+.env.*
+
+# Build outputs & memory dumps
+*.apk
+*.aab
+*.hprof
+
+# Temporary & backup files
+*.bak
+*.tmp
+*.temp
+*.swp
+*.orig
+*.rej
+Thumbs.db
+Desktop.ini
 
 # Reference source repositories (never commit)
 BitChord-main/

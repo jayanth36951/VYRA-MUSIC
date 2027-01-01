@@ -694,7 +694,7 @@ private fun SlideHighlightLayout(
         )
       WrappedSlideKind.TIME_MACHINE ->
         QuadPoster(
-          "ECHO TIME MACHINE",
+          "VYRA TIME MACHINE",
           "Since ${data.timeMachine.memberSinceLabel}",
           data.timeMachine.growthLabel,
           data.timeMachine.years.takeLast(4).map {
@@ -734,11 +734,11 @@ private fun SlideHighlightLayout(
         QuadPoster(
           "THANK YOU",
           data.thankYouNote.topArtistName,
-          "and Echo creators",
+          "and VYRA creators",
           listOf(
             data.thankYouNote.artistMessage,
             data.thankYouNote.topPodcastShowName?.let { "Host shoutout: $it" }
-              ?: "Here's to next year on Echo!",
+              ?: "Here's to next year on VYRA!",
           ),
         )
       WrappedSlideKind.ARTIST_TRADING_CARDS -> {
@@ -767,7 +767,7 @@ private fun SlideHighlightLayout(
       }
       WrappedSlideKind.SUMMARY_POSTER ->
         QuadPoster(
-          "ECHO WRAPPED ${data.yearLabel}",
+          "VYRA WRAPPED ${data.yearLabel}",
           data.topSong?.title ?: "-",
           data.topArtist?.title ?: "-",
           listOf(

@@ -71,12 +71,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,38 +129,107 @@ object VyraIcons {
 }
 
 /**
- * Compact VYRA play-waveform emblem for headers and refresh indicators.
+ * Compact VYRA Holo Soundwave Play emblem for headers and refresh indicators.
+ *
+ * Official palette:
+ * - Electric Cyan: #00F0FF
+ * - Neon Ultraviolet: #8A2BE2
+ * - Cyber Magenta: #FF007F
+ * - Bright Holo White: #FFFFFF
+ * - Deep Space Black: #0A0A16
  */
 @Composable
 fun VyraBrandMark(
   modifier: Modifier = Modifier,
   size: Dp = 26.dp,
-  accentColor: Color = MaterialTheme.colorScheme.primary,
+  accentColor: Color = Color(0xFF00F0FF),
 ) {
   Canvas(modifier = modifier.size(size)) {
-    val w = this.size.width
-    val h = this.size.height
-    drawCircle(
-      color = accentColor.copy(alpha = 0.16f),
-      radius = w * 0.48f,
+    val s = this.size.minDimension / 100f
+    val cyan = Color(0xFF00F0FF)
+    val ultraviolet = Color(0xFF8A2BE2)
+    val magenta = Color(0xFFFF007F)
+    val spaceBlack = Color(0xFF0A0A16)
+
+    // Squircle container
+    drawRoundRect(
+      color = spaceBlack,
+      topLeft = Offset(3f * s, 3f * s),
+      size = Size(94f * s, 94f * s),
+      cornerRadius = CornerRadius(24f * s, 24f * s),
     )
-    drawCircle(
-      color = accentColor,
-      radius = w * 0.44f,
-      style = Stroke(width = w * 0.08f),
+    drawRoundRect(
+      brush =
+        Brush.linearGradient(
+          colors = listOf(cyan, ultraviolet, magenta),
+          start = Offset(0f, 0f),
+          end = Offset(this.size.width, this.size.height),
+        ),
+      topLeft = Offset(4f * s, 4f * s),
+      size = Size(92f * s, 92f * s),
+      cornerRadius = CornerRadius(23f * s, 23f * s),
+      style = Stroke(width = 4.2f * s),
     )
-    val bars = floatArrayOf(0.28f, 0.50f, 0.72f, 0.46f, 0.28f)
-    val barW = w * 0.075f
-    val gap = w * 0.055f
+
+    // Subtle dual celestial orbital ellipses
+    val pivot = Offset(50f * s, 50f * s)
+    val orbitPath =
+      Path().apply {
+        addOval(Rect(14f * s, 34f * s, 86f * s, 66f * s))
+      }
+    rotate(degrees = -26f, pivot = pivot) {
+      drawPath(
+        path = orbitPath,
+        color = cyan.copy(alpha = 0.55f),
+        style = Stroke(width = 2.0f * s),
+      )
+    }
+    rotate(degrees = 26f, pivot = pivot) {
+      drawPath(
+        path = orbitPath,
+        color = magenta.copy(alpha = 0.55f),
+        style = Stroke(width = 2.0f * s),
+      )
+    }
+
+    // Rounded play triangle outline
+    val tri =
+      Path().apply {
+        moveTo(31f * s, 26f * s)
+        lineTo(74f * s, 50f * s)
+        lineTo(31f * s, 74f * s)
+        close()
+      }
+    drawPath(
+      path = tri,
+      brush =
+        Brush.linearGradient(
+          colors = listOf(cyan, ultraviolet, magenta),
+          start = Offset(28f * s, 24f * s),
+          end = Offset(76f * s, 76f * s),
+        ),
+      style = Stroke(width = 5.5f * s, join = StrokeJoin.Round),
+    )
+
+    // 5-bar waveform tuned for crisp readability at 26-32dp header size
+    val bars = floatArrayOf(0.32f, 0.62f, 0.92f, 0.56f, 0.30f)
+    val barW = 4.0f * s
+    val gap = 3.2f * s
     val totalW = bars.size * barW + (bars.size - 1) * gap
-    val startX = (w - totalW) / 2f
+    val startX = 48.5f * s - totalW / 2f
+    val barBrush =
+      Brush.verticalGradient(
+        colors = listOf(Color.White, cyan, ultraviolet),
+        startY = 30f * s,
+        endY = 70f * s,
+      )
     bars.forEachIndexed { i, frac ->
-      val bh = h * 0.54f * frac
+      val bh = 36f * s * frac
       val x = startX + i * (barW + gap) + barW / 2f
       drawLine(
-        color = accentColor,
-        start = Offset(x, h / 2f - bh / 2f),
-        end = Offset(x, h / 2f + bh / 2f),
+        brush = barBrush,
+        start = Offset(x, 50f * s - bh / 2f),
+        end = Offset(x, 50f * s + bh / 2f),
         strokeWidth = barW,
         cap = StrokeCap.Round,
       )

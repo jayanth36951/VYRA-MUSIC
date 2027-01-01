@@ -17,12 +17,16 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -857,12 +861,55 @@ class MainActivity : ComponentActivity() {
         defaultValue = false,
       )
     val isIosTheme by rememberPreference(IsIosThemeKey, defaultValue = false)
+    val vyraAnimationsEnabled by
+      rememberPreference(vyra.music.nikk21.constants.VyraAnimationsEnabledKey, defaultValue = true)
+    val vyraAnimationSpeed by
+      rememberPreference(vyra.music.nikk21.constants.VyraAnimationSpeedKey, defaultValue = 1f)
+    val vyraAnimationLevelId by
+      rememberPreference(
+        vyra.music.nikk21.constants.VyraAnimationLevelKey,
+        defaultValue = vyra.music.nikk21.ui.theme.VyraAnimationLevel.BALANCED.id,
+      )
+    val vyraReducedMotion by
+      rememberPreference(vyra.music.nikk21.constants.VyraReducedMotionKey, defaultValue = false)
+    val systemAnimatorScale =
+      remember(this@MainActivity) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+              contentResolver,
+              android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+              1f,
+            )
+          }
+          .getOrDefault(1f)
+      }
+    val navMotionState =
+      remember(
+        activeVyraPreset,
+        vyraModeId,
+        vyraAnimationsEnabled,
+        vyraAnimationSpeed,
+        vyraAnimationLevelId,
+        vyraReducedMotion,
+        systemAnimatorScale,
+      ) {
+        vyra.music.nikk21.ui.theme.VyraThemeRuntimeState(
+          preset = activeVyraPreset,
+          interfaceMode = vyra.music.nikk21.ui.theme.VyraInterfaceMode.fromId(vyraModeId),
+          animationsEnabled = vyraAnimationsEnabled,
+          animationSpeed = vyraAnimationSpeed,
+          animationLevel =
+            vyra.music.nikk21.ui.theme.VyraAnimationLevel.fromId(vyraAnimationLevelId),
+          reducedMotion = vyraReducedMotion || systemAnimatorScale <= 0f,
+        )
+      }
     val effectiveDarkTheme =
-      remember(activeVyraPreset, vyraModeId, isCyberpunkTheme, useDarkTheme) {
+      remember(activeVyraPreset, vyraModeId, isCyberpunkTheme, darkTheme, useDarkTheme) {
         when {
           isCyberpunkTheme -> useDarkTheme
           vyraModeId == vyra.music.nikk21.ui.theme.VyraInterfaceMode.AMOLED.id -> true
-          else -> activeVyraPreset.isDark
+          darkTheme == DarkMode.AUTO -> useDarkTheme
+          else -> darkTheme == DarkMode.ON
         }
       }
 
@@ -887,14 +934,12 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(
       playerConnection,
       activeDynamicMode,
-      isEffectivelyPlaying,
       selectedThemeColor,
       activeVyraPreset,
     ) {
       val connection = playerConnection
       if (
         activeDynamicMode != vyra.music.nikk21.ui.theme.VyraDynamicColorMode.ALBUM_ART ||
-          !isEffectivelyPlaying ||
           connection == null
       ) {
         themeColor =
@@ -2021,6 +2066,9 @@ class MainActivity : ComponentActivity() {
                 )
               }
               Box(Modifier.weight(1f)) {
+                val navDuration = vyra.music.nikk21.ui.theme.VyraMotion.navDurationMs(navMotionState)
+                val navSlideDiv = vyra.music.nikk21.ui.theme.VyraMotion.navSlideDivisor(navMotionState)
+                val navScale = vyra.music.nikk21.ui.theme.VyraMotion.navScaleInitial(navMotionState)
                 NavHost(
                   navController = navController,
                   startDestination =
@@ -2030,72 +2078,132 @@ class MainActivity : ComponentActivity() {
                       else -> Screens.Home
                     }.route,
                   enterTransition = {
-                    val currentRouteIndex = navigationItems.indexOfFirst {
-                      it.route == targetState.destination.route
+                    if (!navMotionState.shouldAnimate || navDuration <= 0) {
+                      EnterTransition.None
+                    } else {
+                      val currentRouteIndex = navigationItems.indexOfFirst {
+                        it.route == targetState.destination.route
+                      }
+                      val previousRouteIndex = navigationItems.indexOfFirst {
+                        it.route == initialState.destination.route
+                      }
+                      val forward = currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex
+                      val fade = fadeIn(tween(navDuration, easing = EmphasizedEasing))
+                      val scale =
+                        if (navScale < 1f) {
+                          scaleIn(
+                            initialScale = navScale,
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          )
+                        } else {
+                          EnterTransition.None
+                        }
+                      val slide =
+                        if (navSlideDiv > 0) {
+                          slideInHorizontally(
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          ) { if (forward) it / navSlideDiv else -it / navSlideDiv }
+                        } else {
+                          EnterTransition.None
+                        }
+                      slide + fade + scale
                     }
-                    val previousRouteIndex = navigationItems.indexOfFirst {
-                      it.route == initialState.destination.route
-                    }
-
-                    if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex)
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
-                    else
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
                   },
                   exitTransition = {
-                    val currentRouteIndex = navigationItems.indexOfFirst {
-                      it.route == initialState.destination.route
+                    if (!navMotionState.shouldAnimate || navDuration <= 0) {
+                      ExitTransition.None
+                    } else {
+                      val currentRouteIndex = navigationItems.indexOfFirst {
+                        it.route == initialState.destination.route
+                      }
+                      val targetRouteIndex = navigationItems.indexOfFirst {
+                        it.route == targetState.destination.route
+                      }
+                      val forward = targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex
+                      val fade = fadeOut(tween(navDuration, easing = EmphasizedEasing))
+                      val scale =
+                        if (navScale < 1f) {
+                          scaleOut(
+                            targetScale = navScale,
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          )
+                        } else {
+                          ExitTransition.None
+                        }
+                      val slide =
+                        if (navSlideDiv > 0) {
+                          slideOutHorizontally(
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          ) { if (forward) -it / navSlideDiv else it / navSlideDiv }
+                        } else {
+                          ExitTransition.None
+                        }
+                      slide + fade + scale
                     }
-                    val targetRouteIndex = navigationItems.indexOfFirst {
-                      it.route == targetState.destination.route
-                    }
-
-                    if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex)
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
-                    else
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   popEnterTransition = {
-                    val currentRouteIndex = navigationItems.indexOfFirst {
-                      it.route == targetState.destination.route
+                    if (!navMotionState.shouldAnimate || navDuration <= 0) {
+                      EnterTransition.None
+                    } else {
+                      val currentRouteIndex = navigationItems.indexOfFirst {
+                        it.route == targetState.destination.route
+                      }
+                      val previousRouteIndex = navigationItems.indexOfFirst {
+                        it.route == initialState.destination.route
+                      }
+                      val forward = previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex
+                      val fade = fadeIn(tween(navDuration, easing = EmphasizedEasing))
+                      val scale =
+                        if (navScale < 1f) {
+                          scaleIn(
+                            initialScale = navScale,
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          )
+                        } else {
+                          EnterTransition.None
+                        }
+                      val slide =
+                        if (navSlideDiv > 0) {
+                          slideInHorizontally(
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          ) { if (forward) it / navSlideDiv else -it / navSlideDiv }
+                        } else {
+                          EnterTransition.None
+                        }
+                      slide + fade + scale
                     }
-                    val previousRouteIndex = navigationItems.indexOfFirst {
-                      it.route == initialState.destination.route
-                    }
-
-                    if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
-                    else
-                      slideInHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeIn(tween(400, easing = EmphasizedEasing))
                   },
                   popExitTransition = {
-                    val currentRouteIndex = navigationItems.indexOfFirst {
-                      it.route == initialState.destination.route
+                    if (!navMotionState.shouldAnimate || navDuration <= 0) {
+                      ExitTransition.None
+                    } else {
+                      val currentRouteIndex = navigationItems.indexOfFirst {
+                        it.route == initialState.destination.route
+                      }
+                      val targetRouteIndex = navigationItems.indexOfFirst {
+                        it.route == targetState.destination.route
+                      }
+                      val forward = currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex
+                      val fade = fadeOut(tween(navDuration, easing = EmphasizedEasing))
+                      val scale =
+                        if (navScale < 1f) {
+                          scaleOut(
+                            targetScale = navScale,
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          )
+                        } else {
+                          ExitTransition.None
+                        }
+                      val slide =
+                        if (navSlideDiv > 0) {
+                          slideOutHorizontally(
+                            animationSpec = tween(navDuration, easing = EmphasizedEasing),
+                          ) { if (forward) -it / navSlideDiv else it / navSlideDiv }
+                        } else {
+                          ExitTransition.None
+                        }
+                      slide + fade + scale
                     }
-                    val targetRouteIndex = navigationItems.indexOfFirst {
-                      it.route == targetState.destination.route
-                    }
-
-                    if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        -it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
-                    else
-                      slideOutHorizontally(animationSpec = tween(400, easing = EmphasizedEasing)) {
-                        it / 8
-                      } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   modifier =
                     Modifier.then(

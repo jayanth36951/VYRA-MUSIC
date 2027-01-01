@@ -53,9 +53,9 @@ All official builds are distributed exclusively from [GitHub Releases](https://g
 - Real-time listening rooms built on the existing WebSocket backend
 - Create & Join Room flows with room codes, invite links, privacy options, shared queue, host moderation, live chat shortcut, and local reactions
 
-### VYRA Customize Studio (44 Themes)
-- **44 distinct theme presets** across **8 design systems**: Radio Studio, iPhone Experience, Nothing Monochrome, Hacker Terminal / Cyber Security, Pink Aesthetic, Dark Luxury, Glassmorphism, and Minimal Classic
-- Live interactive preview, Apply/Cancel staging, Favorites, Recently Used, Search, Custom Accent, Dynamic Album-Art Color Engine, and JSON Import/Export
+### VYRA Customize Studio (47 Themes)
+- **47 distinct theme presets** across **8 design systems**: Radio Studio, iPhone Experience, Nothing Monochrome, Hacker Terminal / Cyber Security, Pink Aesthetic, Dark Luxury, Glassmorphism, and Minimal Classic
+- Live interactive preview, Theme Mode bar (**Dark · Light · System · AMOLED · Dynamic**), 8 official accent swatches + HSL/Hex Custom Color Picker, Animation Level controls (**Off · Subtle · Balanced · Expressive**), Apply/Cancel staging, Favorites, Recently Used, Search, Dynamic Album-Art Color Engine, and JSON Import/Export
 
 ### VYRA Icon Studio (36 Real Launcher Icons)
 - **36 unique adaptive launcher icons** using Android `activity-alias` switching (persisted across restarts)
@@ -63,7 +63,7 @@ All official builds are distributed exclusively from [GitHub Releases](https://g
 - Search, Favourites, Recently Used, New Arrivals, responsive 2/3-column grid, and live preview
 
 ### Startup Animation & In-App Update Center
-- Bundled portrait startup logo animation (`launch_intro.mp4`) fitted cleanly inside screen bounds with mute safety, tap/back skip, and safety timeout
+- Native, offline 5.0-second Jetpack Compose Holographic 3D App Logo startup animation (with interactive drag-to-tilt parallax, tap/back skip, and 6.5s safety timeout)
 - **VYRA Update Center:** Queries GitHub Releases API (`jayanth36951/VYRA-MUSIC`), validates `versionCode`, ABI, `minSdk`, SHA-256 checksum, package name, and signing certificate before launching Android's package installer
 - Automatic startup check (6-hour cached interval) with deduplicated update notifications, Wi-Fi-only toggle, Stable/Beta channel selector, and WorkManager download progress & cancellation
 

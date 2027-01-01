@@ -1966,7 +1966,6 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     ),
     SearchableSetting("Add another account", null, "Account", "settings/account"),
     SearchableSetting("Edit Discord Profile", null, "Discord", "settings/discord"),
-    SearchableSetting(stringResource(R.string.preview), null, "Discord", "settings/discord"),
     SearchableSetting(stringResource(R.string.not_logged_in), null, "LastFM", "settings/lastfm"),
 
     // App Icon Settings

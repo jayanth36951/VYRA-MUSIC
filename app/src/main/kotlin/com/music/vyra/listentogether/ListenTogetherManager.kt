@@ -27,6 +27,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -126,8 +128,21 @@ constructor(
       }
       .stateIn(scope, SharingStarted.WhileSubscribed(5000), false)
 
+  private val chatStore = LiveRoomChatStore()
+
+  private val _roomMessages = MutableStateFlow<List<LiveRoomMessage>>(emptyList())
+  val roomMessages: StateFlow<List<LiveRoomMessage>> = _roomMessages.asStateFlow()
+
   private val _chatMessages = MutableStateFlow<List<ChatMessagePayload>>(emptyList())
-  val chatMessages = _chatMessages
+  val chatMessages: StateFlow<List<ChatMessagePayload>> = _chatMessages.asStateFlow()
+
+  private val _reactions = MutableStateFlow<List<LiveRoomReaction>>(emptyList())
+  val reactions: StateFlow<List<LiveRoomReaction>> = _reactions.asStateFlow()
+
+  val supportsChat: StateFlow<Boolean> = client.supportsChat
+
+  private val localReactionIdGen = java.util.concurrent.atomic.AtomicLong(-1L)
+  private val recentSelfReactionTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
   private val playerListener =
     object : Player.Listener {
@@ -425,6 +440,8 @@ constructor(
       }
       is ListenTogetherEvent.RoomCreated -> {
         Timber.tag(TAG).d("Room created: ${event.roomCode}")
+        chatStore.setRoom(event.roomCode)
+        publishChatMessages(chatStore.snapshot())
         try {
 
           val connection = playerConnection
@@ -466,6 +483,8 @@ constructor(
       }
       is ListenTogetherEvent.JoinApproved -> {
         Timber.tag(TAG).d("Join approved for room: ${event.roomCode}")
+        chatStore.setRoom(event.roomCode)
+        publishChatMessages(chatStore.snapshot())
 
         saveMuteStateOnJoin()
 
@@ -656,7 +675,63 @@ constructor(
       }
       is ListenTogetherEvent.ChatMessageReceived -> {
         Timber.tag(TAG).d("Chat message received from ${event.payload.username}")
-        _chatMessages.value = _chatMessages.value + event.payload
+        val roomId = roomState.value?.roomCode ?: return
+        val msgId =
+          event.messageId
+            ?: LiveRoomChatCodec.fallbackMessageId(
+              senderId = event.payload.userId,
+              timestamp = event.payload.timestamp,
+              text = event.payload.message,
+            )
+        val updated =
+          chatStore.applyIncomingNew(
+            roomId = roomId,
+            messageId = msgId,
+            senderId = event.payload.userId,
+            senderName = event.payload.username,
+            text = event.payload.message,
+            serverTimestamp = event.payload.timestamp,
+            replyTo = event.payload.replyTo,
+          )
+        publishChatMessages(updated)
+      }
+      is ListenTogetherEvent.ChatEditReceived -> {
+        val roomId = roomState.value?.roomCode ?: return
+        val (applied, updated) =
+          chatStore.applyEdit(
+            roomId = roomId,
+            targetId = event.targetId,
+            senderId = event.senderId,
+            newText = event.newText,
+            editedAt = event.editedAt,
+          )
+        if (applied) {
+          publishChatMessages(updated)
+        }
+      }
+      is ListenTogetherEvent.ChatDeleteReceived -> {
+        val roomId = roomState.value?.roomCode ?: return
+        val (applied, updated) =
+          chatStore.applyDelete(
+            roomId = roomId,
+            targetId = event.targetId,
+            senderId = event.senderId,
+            deletedAt = event.deletedAt,
+          )
+        if (applied) {
+          publishChatMessages(updated)
+        }
+      }
+      is ListenTogetherEvent.ReactionReceived -> {
+        val reaction = event.reaction
+        if (reaction.isSelf) {
+          val lastSent = recentSelfReactionTimes[reaction.emoji]
+          if (lastSent != null && System.currentTimeMillis() - lastSent < 2500L) {
+            // Suppress duplicate server echo of a reaction already shown optimistically.
+            return
+          }
+        }
+        pushReaction(reaction)
       }
       is ListenTogetherEvent.RoomSettingsChanged -> {
         Timber.tag(TAG)
@@ -687,7 +762,10 @@ constructor(
     lastRole = RoomRole.NONE
     lastSyncActionTime = 0L
     ++currentTrackGeneration
-    _chatMessages.value = emptyList()
+    chatStore.clear()
+    publishChatMessages(emptyList())
+    _reactions.value = emptyList()
+    recentSelfReactionTimes.clear()
   }
 
   private fun updateGuestMuteState() {
@@ -1630,8 +1708,137 @@ constructor(
     Timber.tag(TAG).d("Host heartbeat stopped")
   }
 
-  fun sendChatMessage(message: String, replyTo: RepliedMessage? = null) {
-    if (message.isBlank()) return
-    client.sendChatMessage(message, replyTo)
+  private fun pushReaction(reaction: LiveRoomReaction) {
+    _reactions.value = (_reactions.value + reaction).takeLast(14)
+    scope.launch {
+      delay(3000L)
+      _reactions.value = _reactions.value.filterNot { it.id == reaction.id }
+    }
+  }
+
+  private fun publishChatMessages(list: List<LiveRoomMessage>) {
+    _roomMessages.value = list
+    _chatMessages.value =
+      list.map { msg ->
+        ChatMessagePayload(
+          userId = msg.senderId,
+          username = msg.senderName,
+          message = if (msg.isDeleted) "This message was deleted" else msg.text,
+          timestamp = msg.createdAt,
+          replyTo = msg.replyTo,
+        )
+      }
+  }
+
+  private fun currentUsername(): String {
+    val selfId = userId.value.orEmpty()
+    return roomState.value?.users?.firstOrNull { it.userId == selfId }?.username ?: "You"
+  }
+
+  fun sendChatMessage(message: String, replyTo: RepliedMessage? = null): Boolean {
+    val trimmed = message.trim()
+    val roomId = roomState.value?.roomCode ?: return false
+    val selfId = userId.value ?: return false
+    if (trimmed.isEmpty()) return false
+
+    val msgId = LiveRoomChatCodec.newMessageId()
+    val now = System.currentTimeMillis()
+    publishChatMessages(
+      chatStore.addPendingOutgoing(
+        roomId = roomId,
+        senderId = selfId,
+        senderName = currentUsername(),
+        text = trimmed,
+        replyTo = replyTo,
+        messageId = msgId,
+        createdAt = now,
+      ),
+    )
+
+    val sent = client.sendChatMessage(trimmed, replyTo, messageId = msgId)
+    if (!sent) {
+      publishChatMessages(chatStore.markDeliveryStatus(msgId, MessageDeliveryStatus.FAILED))
+    }
+    return sent
+  }
+
+  fun retrySendMessage(messageId: String): Boolean {
+    val existing = chatStore.snapshot().firstOrNull { it.id == messageId } ?: return false
+    if (existing.senderId != userId.value || existing.isDeleted) return false
+    publishChatMessages(chatStore.markDeliveryStatus(messageId, MessageDeliveryStatus.SENDING))
+    val sent = client.sendChatMessage(existing.text, existing.replyTo, messageId = existing.id)
+    if (!sent) {
+      publishChatMessages(chatStore.markDeliveryStatus(messageId, MessageDeliveryStatus.FAILED))
+    }
+    return sent
+  }
+
+  fun editChatMessage(messageId: String, newText: String): Boolean {
+    val trimmed = newText.trim()
+    val roomId = roomState.value?.roomCode ?: return false
+    val selfId = userId.value ?: return false
+    if (trimmed.isEmpty() || !supportsChat.value) return false
+
+    val existing = chatStore.snapshot().firstOrNull { it.id == messageId } ?: return false
+    if (existing.senderId != selfId || existing.isDeleted) return false
+    if (existing.text == trimmed) return true
+
+    val editedAt = System.currentTimeMillis()
+    val sent = client.editChatMessage(messageId, trimmed, editedAt)
+    if (!sent) return false
+
+    val (applied, updated) =
+      chatStore.applyEdit(
+        roomId = roomId,
+        targetId = messageId,
+        senderId = selfId,
+        newText = trimmed,
+        editedAt = editedAt,
+      )
+    if (applied) publishChatMessages(updated)
+    return applied
+  }
+
+  fun deleteChatMessage(messageId: String): Boolean {
+    val roomId = roomState.value?.roomCode ?: return false
+    val selfId = userId.value ?: return false
+    if (!supportsChat.value) return false
+
+    val existing = chatStore.snapshot().firstOrNull { it.id == messageId } ?: return false
+    if (existing.senderId != selfId || existing.isDeleted) return false
+
+    val sent = client.deleteChatMessage(messageId)
+    if (!sent) return false
+
+    val (applied, updated) =
+      chatStore.applyDelete(
+        roomId = roomId,
+        targetId = messageId,
+        senderId = selfId,
+        deletedAt = System.currentTimeMillis(),
+      )
+    if (applied) publishChatMessages(updated)
+    return applied
+  }
+
+  fun sendReaction(emoji: String): Boolean {
+    val cleanEmoji = emoji.trim()
+    if (cleanEmoji.isEmpty() || !isInRoom) return false
+    val sent = client.sendReaction(cleanEmoji)
+    if (!sent) return false
+    val selfId = userId.value.orEmpty()
+    val selfName = currentUsername()
+    recentSelfReactionTimes[cleanEmoji] = System.currentTimeMillis()
+    pushReaction(
+      LiveRoomReaction(
+        id = localReactionIdGen.getAndDecrement(),
+        userId = selfId,
+        username = selfName,
+        emoji = cleanEmoji,
+        timestamp = System.currentTimeMillis(),
+        isSelf = true,
+      ),
+    )
+    return true
   }
 }

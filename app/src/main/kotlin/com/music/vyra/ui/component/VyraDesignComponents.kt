@@ -15,6 +15,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -75,6 +77,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
@@ -88,6 +92,7 @@ import coil3.compose.AsyncImage
 import vyra.music.nikk21.ui.theme.LocalVyraThemeState
 import vyra.music.nikk21.ui.theme.NothingFonts
 import vyra.music.nikk21.ui.theme.NothingRed
+import vyra.music.nikk21.ui.theme.VyraMotion
 import vyra.music.nikk21.ui.theme.VyraArtworkShape
 import vyra.music.nikk21.ui.theme.VyraCardStyle
 import vyra.music.nikk21.ui.theme.VyraDesignSystem
@@ -124,7 +129,7 @@ fun VyraThemedBackground(
 ) {
   val vyra = LocalVyraThemeState.current
   val colors = MaterialTheme.colorScheme
-  val animate = vyra.animationsEnabled && !vyra.reducedMotion
+  val animate = vyra.shouldAnimate
   val durationMs = (5500 / vyra.animationSpeed).toInt().coerceIn(2000, 12000)
 
   val phase =
@@ -456,7 +461,7 @@ fun VyraThemedArtworkFrame(
     )
 
   val spinModifier =
-    if (vyra.effectiveArtworkShape == VyraArtworkShape.VINYL && isPlaying && vyra.animationsEnabled && !vyra.reducedMotion) {
+    if (vyra.effectiveArtworkShape == VyraArtworkShape.VINYL && isPlaying && vyra.shouldAnimate) {
       Modifier.rotate(rotation)
     } else {
       Modifier
@@ -811,7 +816,7 @@ fun VyraRadioDialPlayer(
           val x = step * i + step / 2f
           val envelope = sin((i.toFloat() / barCount) * PI.toFloat()).coerceAtLeast(0.15f)
           val motion =
-            if (isPlaying && vyra.animationsEnabled && !vyra.reducedMotion) {
+            if (isPlaying && vyra.shouldAnimate) {
               0.55f + 0.45f * kotlin.math.abs(sin(wavePhase + i * 0.45f))
             } else {
               0.4f + 0.5f * ((i * 37) % 10) / 10f
@@ -951,7 +956,7 @@ fun VyraVinylTurntablePlayer(
       Box(
         modifier =
           Modifier.size(246.dp)
-            .rotate(if (isPlaying && vyra.animationsEnabled && !vyra.reducedMotion) discAngle else 0f)
+            .rotate(if (isPlaying && vyra.shouldAnimate) discAngle else 0f)
             .clip(CircleShape)
             .background(
               Brush.radialGradient(
@@ -1248,7 +1253,7 @@ fun VyraTerminalHudPlayer(
         val bw = ((size.width - gap * (bars - 1)) / bars).coerceAtLeast(2f)
         for (i in 0 until bars) {
           val amp =
-            if (isPlaying && vyra.animationsEnabled && !vyra.reducedMotion) {
+            if (isPlaying && vyra.shouldAnimate) {
               0.25f + 0.72f * kotlin.math.abs(sin(pulse + i * 0.55f))
             } else {
               0.22f + 0.55f * ((i * 29) % 10) / 10f
@@ -1706,4 +1711,47 @@ fun VyraPinkGlossyPlayer(
       }
     }
   }
+}
+
+/**
+ * Reusable tactile press-scale feedback modifier that honors the active
+ * [VyraThemeRuntimeState] animation level, reduced motion, and speed controls.
+ */
+fun Modifier.vyraPressScale(
+  pressed: Boolean,
+  enabled: Boolean = true,
+): Modifier = composed {
+  val vyra = LocalVyraThemeState.current
+  val targetScale =
+    if (enabled && pressed) VyraMotion.pressScale(vyra) else 1f
+  val scale by
+    animateFloatAsState(
+      targetValue = targetScale,
+      animationSpec =
+        if (vyra.shouldAnimate) spring(dampingRatio = 0.62f, stiffness = 520f)
+        else tween(durationMillis = 0),
+      label = "vyraPressScale",
+    )
+  this.graphicsLayer {
+    scaleX = scale
+    scaleY = scale
+  }
+}
+
+/**
+ * Clickable modifier with integrated tactile press-scale feedback driven by [VyraMotion].
+ */
+fun Modifier.vyraPressScaleClickable(
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+): Modifier = composed {
+  val interactionSource = remember { MutableInteractionSource() }
+  val isPressed by interactionSource.collectIsPressedAsState()
+  this.vyraPressScale(pressed = isPressed, enabled = enabled)
+    .clickable(
+      interactionSource = interactionSource,
+      indication = null,
+      enabled = enabled,
+      onClick = onClick,
+    )
 }

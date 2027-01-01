@@ -37,9 +37,15 @@ object ListenTogetherServers {
   internal val FALLBACK_SERVERS =
     listOf(
       ListenTogetherServer(
+        name = DEFAULT_REMOTE_NAME,
+        url = DEFAULT_REMOTE_URL,
+        location = DEFAULT_REMOTE_REGION,
+        operator = "VIVIDH",
+      ),
+      ListenTogetherServer(
         name = "Metrolist Server",
         url = "wss://metroserverx.meowery.eu/ws",
-        location = "Poland",
+        location = "Poland (No Chat)",
         operator = "Metrolist",
       ),
     )
@@ -130,7 +136,8 @@ internal class ListenTogetherServerStore(
   suspend fun refresh() {
     try {
       val server = fetcher() ?: return
-      _servers.value = listOf(server)
+      // Keep the chat-capable fallback server as primary default and append any unique remote node.
+      _servers.value = (ListenTogetherServers.FALLBACK_SERVERS + server).distinctBy { it.url }
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {

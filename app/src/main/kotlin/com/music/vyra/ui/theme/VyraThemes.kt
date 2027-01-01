@@ -107,6 +107,52 @@ enum class VyraDynamicColorMode(val id: String, val label: String) {
   }
 }
 
+enum class VyraThemeMode(val id: String, val label: String) {
+  DARK("dark", "Dark"),
+  LIGHT("light", "Light"),
+  SYSTEM("system", "System"),
+  AMOLED("amoled", "AMOLED"),
+  DYNAMIC("dynamic", "Dynamic"),
+}
+
+enum class VyraAnimationLevel(
+  val id: String,
+  val label: String,
+  val description: String,
+  val durationFactor: Float,
+  val slideDivisor: Int,
+  val scaleDelta: Float,
+) {
+  OFF("off", "Off", "Instant transitions, zero motion", 0f, 0, 0f),
+  SUBTLE("subtle", "Subtle", "Crisp, gentle fades", 0.65f, 16, 0.01f),
+  BALANCED("balanced", "Balanced", "Smooth slides & color fades", 1.0f, 8, 0.025f),
+  EXPRESSIVE("expressive", "Expressive", "Fluid spring motion & depth", 1.25f, 5, 0.045f),
+  ;
+
+  companion object {
+    fun fromId(id: String): VyraAnimationLevel = entries.find { it.id == id } ?: BALANCED
+  }
+}
+
+@Immutable
+data class VyraAccentSwatch(
+  val id: String,
+  val label: String,
+  val color: Color,
+)
+
+val VyraOfficialAccents: List<VyraAccentSwatch> =
+  listOf(
+    VyraAccentSwatch("vyra_purple", "VYRA Purple", Color(0xFF8B5CF6)),
+    VyraAccentSwatch("electric_blue", "Electric Blue", Color(0xFF2563EB)),
+    VyraAccentSwatch("neon_green", "Neon Green", Color(0xFF10B981)),
+    VyraAccentSwatch("sunset_orange", "Sunset Orange", Color(0xFFFF6A00)),
+    VyraAccentSwatch("rose_pink", "Rose Pink", Color(0xFFEC4899)),
+    VyraAccentSwatch("crimson_red", "Crimson Red", Color(0xFFE52038)),
+    VyraAccentSwatch("cyan", "Cyan", Color(0xFF00F0FF)),
+    VyraAccentSwatch("gold", "Gold", Color(0xFFF59E0B)),
+  )
+
 enum class VyraAnimationPersonality(val label: String) {
   SPRING_IOS("iOS Spring"),
   GLYPH_STEP("Glyph Step"),
@@ -156,9 +202,12 @@ data class VyraThemeRuntimeState(
   val dynamicColorMode: VyraDynamicColorMode = VyraDynamicColorMode.FIXED,
   val animationsEnabled: Boolean = true,
   val animationSpeed: Float = 1f,
+  val animationLevel: VyraAnimationLevel = VyraAnimationLevel.BALANCED,
   val reducedMotion: Boolean = false,
   val iconStyle: String = "rounded",
 ) {
+  val shouldAnimate: Boolean
+    get() = animationsEnabled && !reducedMotion && animationLevel != VyraAnimationLevel.OFF
   val designSystem: VyraDesignSystem
     get() =
       when (interfaceMode) {
@@ -1059,8 +1108,89 @@ object VyraThemePresets {
       isFeatured = false,
     )
 
+  // === 3 CURATED MOCKUP-INSPIRED SIGNATURE PRESETS ===
+
+  val VelvetPurple =
+    VyraThemePreset(
+      id = "vyra_velvet_purple",
+      name = "VYRA Velvet Purple",
+      tagline = "Glowing violet-indigo stage mood",
+      description = "Rich purple-to-indigo gradient surfaces, circular artwork frame, and luminous violet controls.",
+      category = VyraThemeCategory.FEATURED,
+      designSystem = VyraDesignSystem.GLASSMORPHISM,
+      animationPersonality = VyraAnimationPersonality.AURORA_FLOW,
+      isDark = true,
+      accent = Color(0xFF8B5CF6),
+      secondary = Color(0xFFC084FC),
+      background = Color(0xFF130B2E),
+      surface = Color(0xFF1B1140),
+      surfaceContainer = Color(0xFF281A59),
+      onSurface = Color(0xFFF6F3FF),
+      borderColor = Color(0x40C084FC),
+      defaultCornerRadius = 24f,
+      defaultArtworkShape = VyraArtworkShape.CIRCLE,
+      defaultCardStyle = VyraCardStyle.GLASS,
+      defaultPlayerLayout = VyraPlayerLayout.CLASSIC,
+      gradientColors = listOf(Color(0xFF6D28D9), Color(0xFF2E1065), Color(0xFF0F0A24)),
+      isFeatured = true,
+    )
+
+  val DeepRoseAmoled =
+    VyraThemePreset(
+      id = "vyra_deep_rose_amoled",
+      name = "VYRA Deep Rose AMOLED",
+      tagline = "Obsidian black with neon rose rims",
+      description = "Minimalist true-black listening canvas accented by crisp rose-pink rings and clean circular icons.",
+      category = VyraThemeCategory.DARK_ALTERNATIVE,
+      designSystem = VyraDesignSystem.DARK_LUXURY,
+      animationPersonality = VyraAnimationPersonality.GOTHIC_FADE,
+      isDark = true,
+      accent = Color(0xFFF43F5E),
+      secondary = Color(0xFFEC4899),
+      background = Color(0xFF050508),
+      surface = Color(0xFF0D0D14),
+      surfaceContainer = Color(0xFF161621),
+      onSurface = Color(0xFFF8F8FC),
+      borderColor = Color(0x33F43F5E),
+      defaultCornerRadius = 20f,
+      defaultArtworkShape = VyraArtworkShape.ROUNDED,
+      defaultCardStyle = VyraCardStyle.BORDERED,
+      defaultPlayerLayout = VyraPlayerLayout.CLASSIC,
+      gradientColors = listOf(Color(0xFF1F0A16), Color(0xFF0A0A12), Color(0xFF050508)),
+      isFeatured = true,
+    )
+
+  val SoftPeachLight =
+    VyraThemePreset(
+      id = "vyra_soft_peach_light",
+      name = "VYRA Soft Peach Light",
+      tagline = "Airy lavender-blush & warm orange",
+      description = "Bright, serene pastel-lavender light canvas with soft peach cards and energetic sunset-orange highlights.",
+      category = VyraThemeCategory.CREATIVE,
+      designSystem = VyraDesignSystem.IPHONE,
+      animationPersonality = VyraAnimationPersonality.SPRING_IOS,
+      isDark = false,
+      accent = Color(0xFFFF6A00),
+      secondary = Color(0xFFFB923C),
+      background = Color(0xFFF7EEFF),
+      surface = Color(0xFFFDF9FF),
+      surfaceContainer = Color(0xFFF6E3EE),
+      onSurface = Color(0xFF1C1426),
+      borderColor = Color(0x26FF6A00),
+      defaultCornerRadius = 26f,
+      defaultArtworkShape = VyraArtworkShape.ROUNDED,
+      defaultCardStyle = VyraCardStyle.ELEVATED,
+      defaultPlayerLayout = VyraPlayerLayout.IOS_CLEAN,
+      gradientColors = listOf(Color(0xFFF5E6FF), Color(0xFFFDE7EC), Color(0xFFFFF4EA)),
+      isFeatured = true,
+    )
+
   val all: List<VyraThemePreset> =
     listOf(
+      // Signature Mockup-Inspired Themes
+      VelvetPurple,
+      DeepRoseAmoled,
+      SoftPeachLight,
       // 16 Main Systems
       RadioStudio,
       IphoneExperience,
@@ -1152,14 +1282,41 @@ fun VyraDesignSystem.defaultFontFamily(userBrandFont: FontFamily): FontFamily =
 fun VyraThemePreset.toColorScheme(
   forceAmoled: Boolean = false,
   overrideAccent: Color? = null,
+  forceDark: Boolean? = null,
 ): ColorScheme {
+  val useDark = if (forceAmoled) true else (forceDark ?: isDark)
   val primaryColor = overrideAccent ?: accent
   val onPrimaryColor = if (primaryColor.luminance() > 0.45f) Color(0xFF0E0E10) else Color.White
-  val bg = if (isDark && forceAmoled) Color.Black else background
-  val surf = if (isDark && forceAmoled) Color.Black else surface
-  val surfContainer = if (isDark && forceAmoled) Color(0xFF0E0E10) else surfaceContainer
+  val bg =
+    when {
+      useDark && forceAmoled -> Color.Black
+      useDark == isDark -> background
+      useDark -> Color(0xFF0B0C10)
+      else -> Color(0xFFF6F5FA)
+    }
+  val surf =
+    when {
+      useDark && forceAmoled -> Color.Black
+      useDark == isDark -> surface
+      useDark -> Color(0xFF13141B)
+      else -> Color(0xFFFFFFFF)
+    }
+  val surfContainer =
+    when {
+      useDark && forceAmoled -> Color(0xFF0E0E10)
+      useDark == isDark -> surfaceContainer
+      useDark -> Color(0xFF1C1E28)
+      else -> Color(0xFFEEEFF5)
+    }
+  val fg =
+    when {
+      useDark == isDark -> onSurface
+      useDark -> Color(0xFFF3F4F8)
+      else -> Color(0xFF161822)
+    }
+  val resolvedBorder = if (useDark == isDark) borderColor else Color.Transparent
 
-  return if (isDark) {
+  return if (useDark) {
     darkColorScheme(
       primary = primaryColor,
       onPrimary = onPrimaryColor,
@@ -1172,13 +1329,13 @@ fun VyraThemePreset.toColorScheme(
       tertiary = secondary,
       onTertiary = Color.White,
       background = bg,
-      onBackground = onSurface,
+      onBackground = fg,
       surface = surf,
-      onSurface = onSurface,
+      onSurface = fg,
       surfaceVariant = surfContainer,
-      onSurfaceVariant = onSurface.copy(alpha = 0.72f),
-      outline = if (borderColor.alpha > 0f) borderColor else onSurface.copy(alpha = 0.18f),
-      outlineVariant = if (borderColor.alpha > 0f) borderColor.copy(alpha = 0.65f) else onSurface.copy(alpha = 0.10f),
+      onSurfaceVariant = fg.copy(alpha = 0.72f),
+      outline = if (resolvedBorder.alpha > 0f) resolvedBorder else fg.copy(alpha = 0.18f),
+      outlineVariant = if (resolvedBorder.alpha > 0f) resolvedBorder.copy(alpha = 0.65f) else fg.copy(alpha = 0.10f),
     ).copy(
       surfaceContainerLowest = bg,
       surfaceContainerLow = surf,
@@ -1195,17 +1352,17 @@ fun VyraThemePreset.toColorScheme(
       secondary = secondary,
       onSecondary = Color.White,
       secondaryContainer = secondary.copy(alpha = 0.16f),
-      onSecondaryContainer = onSurface,
+      onSecondaryContainer = fg,
       tertiary = secondary,
       onTertiary = Color.White,
       background = bg,
-      onBackground = onSurface,
+      onBackground = fg,
       surface = surf,
-      onSurface = onSurface,
+      onSurface = fg,
       surfaceVariant = surfContainer,
-      onSurfaceVariant = onSurface.copy(alpha = 0.68f),
-      outline = if (borderColor.alpha > 0f) borderColor else onSurface.copy(alpha = 0.16f),
-      outlineVariant = if (borderColor.alpha > 0f) borderColor.copy(alpha = 0.65f) else onSurface.copy(alpha = 0.09f),
+      onSurfaceVariant = fg.copy(alpha = 0.68f),
+      outline = if (resolvedBorder.alpha > 0f) resolvedBorder else fg.copy(alpha = 0.16f),
+      outlineVariant = if (resolvedBorder.alpha > 0f) resolvedBorder.copy(alpha = 0.65f) else fg.copy(alpha = 0.09f),
     ).copy(
       surfaceContainerLowest = surf,
       surfaceContainerLow = bg,
@@ -1214,6 +1371,35 @@ fun VyraThemePreset.toColorScheme(
       surfaceContainerHighest = Color(ColorUtils.blendARGB(surfContainer.toArgb(), Color.Black.toArgb(), 0.08f)),
     )
   }
+}
+
+/**
+ * Centralized animation specification helper honoring enabled toggle, Reduced Motion,
+ * Animation Level (Off / Subtle / Balanced / Expressive), and Animation Speed.
+ */
+object VyraMotion {
+  fun colorDurationMs(state: VyraThemeRuntimeState): Int =
+    if (!state.shouldAnimate) 0
+    else (340f * state.animationLevel.durationFactor / state.animationSpeed).toInt().coerceIn(90, 720)
+
+  fun navDurationMs(state: VyraThemeRuntimeState): Int =
+    if (!state.shouldAnimate) 0
+    else (360f * state.animationLevel.durationFactor / state.animationSpeed).toInt().coerceIn(120, 680)
+
+  fun navSlideDivisor(state: VyraThemeRuntimeState): Int =
+    if (!state.shouldAnimate) 0 else state.animationLevel.slideDivisor
+
+  fun navScaleInitial(state: VyraThemeRuntimeState): Float =
+    if (!state.shouldAnimate) 1f else (1f - state.animationLevel.scaleDelta).coerceIn(0.92f, 1f)
+
+  fun pressScale(state: VyraThemeRuntimeState): Float =
+    if (!state.shouldAnimate) 1f
+    else when (state.animationLevel) {
+      VyraAnimationLevel.OFF -> 1f
+      VyraAnimationLevel.SUBTLE -> 0.985f
+      VyraAnimationLevel.BALANCED -> 0.965f
+      VyraAnimationLevel.EXPRESSIVE -> 0.94f
+    }
 }
 
 /**

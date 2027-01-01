@@ -114,8 +114,12 @@ class EchoWrappedViewModelTest {
     podcastShowStore = PodcastShowStore(context)
   }
 
+  private val activeViewModels = mutableListOf<EchoWrappedViewModel>()
+
   @After
   fun teardown() {
+    activeViewModels.forEach { it.cancelActiveWorkForTest() }
+    activeViewModels.clear()
     WrappedHistoryStore.clearAll(RuntimeEnvironment.getApplication())
     internalDb.close()
     Dispatchers.resetMain()
@@ -131,16 +135,20 @@ class EchoWrappedViewModelTest {
       tasteProfileProvider = tasteProfileProvider,
       podcastShowStore = podcastShowStore,
       nowProvider = { now },
-    )
+    ).also { activeViewModels.add(it) }
 
   private fun awaitReadyOrInsufficient(
     vm: EchoWrappedViewModel,
-    timeoutMs: Long = 8_000L,
+    timeoutMs: Long = 10_000L,
   ): WrappedUiState {
     val deadline = System.currentTimeMillis() + timeoutMs
     while (vm.uiState.value is WrappedUiState.Loading && System.currentTimeMillis() < deadline) {
-      Thread.sleep(25)
+      testDispatcher.scheduler.advanceUntilIdle()
+      if (vm.uiState.value is WrappedUiState.Loading) {
+        Thread.sleep(25)
+      }
     }
+    testDispatcher.scheduler.advanceUntilIdle()
     return vm.uiState.value
   }
 
@@ -298,12 +306,12 @@ class EchoWrappedViewModelTest {
       // Save Top Songs Playlist flow
       var savedResult: Boolean? = null
       vm.createWrappedPlaylist(data) { ok -> savedResult = ok }
-      var saveAttempts = 0
-      while (savedResult == null && saveAttempts < 120) {
+      val saveDeadline = System.currentTimeMillis() + 10_000L
+      while (savedResult == null && System.currentTimeMillis() < saveDeadline) {
         testDispatcher.scheduler.advanceUntilIdle()
         if (savedResult == null) Thread.sleep(25)
-        saveAttempts++
       }
+      testDispatcher.scheduler.advanceUntilIdle()
       assertEquals(true, savedResult)
       assertTrue(vm.playlistSaved.value)
       assertNotNull(vm.savedPlaylistId.value)

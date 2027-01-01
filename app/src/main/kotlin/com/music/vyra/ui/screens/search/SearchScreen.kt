@@ -16,13 +16,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -205,58 +208,32 @@ fun SearchScreen(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val bottomPadding =
-    LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
+  val playerAwareInsets = LocalPlayerAwareWindowInsets.current
+  val bottomPadding = playerAwareInsets.asPaddingValues().calculateBottomPadding()
+  val imeBottomPadding = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+  val extraKeyboardPadding = (imeBottomPadding - bottomPadding).coerceAtLeast(0.dp)
+  val pillShape = RoundedCornerShape(28.dp)
 
-  val vyraState = vyra.music.nikk21.ui.theme.LocalVyraThemeState.current
+  // MainActivity's TopAppBar already renders the single "Search" header + action icons
+  // above LocalPlayerAwareWindowInsets top (statusBars + AppBarHeight).
   Scaffold(
+    contentWindowInsets = WindowInsets(0),
     topBar = {
       Column(
         modifier =
           Modifier.fillMaxWidth()
-            .background(androidx.compose.ui.graphics.Color.Transparent)
-            .windowInsetsPadding(WindowInsets.statusBars),
+            .windowInsetsPadding(
+              playerAwareInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            ),
       ) {
-        // Top Header: Title "Search"
-        if (!searchActive) {
-          Row(
-            modifier =
-              Modifier.fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            if (isNothing) {
-              Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(NothingRed))
-            }
-            Text(
-              text =
-                when {
-                  vyraState.isTerminal -> "> ${stringResource(R.string.search).uppercase()}"
-                  isNothing || vyraState.isDarkLuxury -> stringResource(R.string.search).uppercase()
-                  else -> stringResource(R.string.search)
-                },
-              style =
-                if (isNothing) NothingTextStyles.screenTitle
-                else
-                  MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                  ),
-              color = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onBackground,
-            )
-          }
-        }
-
-        // Stadium-Pill SearchBar
+        // Stadium-Pill SearchBar positioned cleanly below the Search header with consistent margins
         Box(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 16.dp)
-              .padding(top = if (searchActive) 10.dp else 0.dp, bottom = 12.dp)
+              .padding(top = 12.dp, bottom = 12.dp)
               .height(56.dp)
-              .clip(CircleShape)
+              .clip(pillShape)
               .background(
                 when {
                   isNothing -> tokens.surface2
@@ -265,7 +242,7 @@ fun SearchScreen(
                 },
               )
               .then(
-                if (isNothing) Modifier.border(1.dp, tokens.border, CircleShape) else Modifier,
+                if (isNothing) Modifier.border(1.dp, tokens.border, pillShape) else Modifier,
               )
               .clickable {
                 if (!searchActive) {
@@ -273,12 +250,12 @@ fun SearchScreen(
                   focusRequester.requestFocus()
                 }
               }
-              .padding(horizontal = 12.dp),
-          contentAlignment = Alignment.CenterStart,
+              .padding(horizontal = 8.dp),
+          contentAlignment = Alignment.Center,
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
           ) {
             IconButton(
               onClick = {
@@ -292,82 +269,104 @@ fun SearchScreen(
                   focusRequester.requestFocus()
                 }
               },
-              modifier = Modifier.size(36.dp),
+              modifier = Modifier.size(40.dp),
             ) {
               Icon(
                 painter =
                   painterResource(
                     if (searchActive) R.drawable.arrow_back else R.drawable.search,
                   ),
-                contentDescription = null,
+                contentDescription =
+                  stringResource(if (searchActive) R.string.dismiss else R.string.search),
                 tint =
                   if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
               )
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
 
-            Box(modifier = Modifier.weight(1f)) {
-              if (query.text.isEmpty()) {
-                Text(
-                  text =
-                    when {
-                      isNothing && searchSource == SearchSource.ONLINE ->
-                        "SEARCH ARTISTS, SONGS, LYRICS..."
-                      isNothing -> "SEARCH LIBRARY..."
-                      searchSource == SearchSource.ONLINE -> "Artists, Songs, Lyrics & More"
-                      else -> stringResource(R.string.search_library)
-                    },
-                  style =
-                    if (isNothing) NothingTextStyles.monoTimer.copy(color = tokens.textSecondary)
-                    else
-                      TextStyle(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        fontSize = 16.sp,
-                      ),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
-              BasicTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier =
-                  Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged {
+            BasicTextField(
+              value = query,
+              onValueChange = { query = it },
+              modifier =
+                Modifier.weight(1f)
+                  .fillMaxHeight()
+                  .focusRequester(focusRequester)
+                  .onFocusChanged {
                     if (it.isFocused) searchActive = true
                   },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions =
-                  KeyboardActions(
-                    onSearch = {
-                      focusManager.clearFocus(force = true)
-                      keyboardController?.hide()
-                      searchActive = false
-                      onSearch(query.text)
-                    },
-                  ),
-                textStyle =
-                  TextStyle(
-                    color =
-                      if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
-                    fontFamily =
-                      if (isNothing) vyra.music.nikk21.ui.theme.NothingFonts.Sans
-                      else androidx.compose.ui.text.font.FontFamily.Default,
-                    fontSize = 16.sp,
-                  ),
-                cursorBrush =
-                  SolidColor(if (isNothing) NothingRed else MaterialTheme.colorScheme.primary),
-              )
-            }
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+              keyboardActions =
+                KeyboardActions(
+                  onSearch = {
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                    searchActive = false
+                    onSearch(query.text)
+                  },
+                ),
+              textStyle =
+                TextStyle(
+                  color =
+                    if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
+                  fontFamily =
+                    if (isNothing) vyra.music.nikk21.ui.theme.NothingFonts.Sans
+                    else androidx.compose.ui.text.font.FontFamily.Default,
+                  fontSize = 16.sp,
+                  lineHeight = 20.sp,
+                ),
+              cursorBrush =
+                SolidColor(if (isNothing) NothingRed else MaterialTheme.colorScheme.primary),
+              decorationBox = { innerTextField ->
+                Box(
+                  modifier = Modifier.fillMaxSize(),
+                  contentAlignment = Alignment.CenterStart,
+                ) {
+                  if (query.text.isEmpty()) {
+                    Text(
+                      text =
+                        when {
+                          isNothing && searchSource == SearchSource.ONLINE ->
+                            "SEARCH ARTISTS, SONGS, LYRICS..."
+                          isNothing -> "SEARCH LIBRARY..."
+                          searchSource == SearchSource.ONLINE -> "Artists, Songs, Lyrics & More"
+                          else -> stringResource(R.string.search_library)
+                        },
+                      style =
+                        if (isNothing) {
+                          NothingTextStyles.monoTimer.copy(
+                            color = tokens.textSecondary,
+                            lineHeight = 20.sp,
+                          )
+                        } else {
+                          TextStyle(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                          )
+                        },
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+                  innerTextField()
+                }
+              },
+            )
+
+            Spacer(modifier = Modifier.width(4.dp))
 
             // Right-side actions: Clear / Mic / Source Toggle
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
               if (query.text.isNotEmpty()) {
                 IconButton(
                   onClick = { query = TextFieldValue("") },
-                  modifier = Modifier.size(36.dp),
+                  modifier = Modifier.size(40.dp),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.close),
@@ -393,7 +392,7 @@ fun SearchScreen(
                       navController.navigate("recognition")
                     }
                   },
-                  modifier = Modifier.size(36.dp),
+                  modifier = Modifier.size(40.dp),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.mic),
@@ -410,7 +409,7 @@ fun SearchScreen(
                     if (searchSource == SearchSource.ONLINE) SearchSource.LOCAL
                     else SearchSource.ONLINE
                 },
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(40.dp),
               ) {
                 Icon(
                   painter =
@@ -433,7 +432,11 @@ fun SearchScreen(
     containerColor = androidx.compose.ui.graphics.Color.Transparent,
   ) { paddingValues ->
     Box(
-      modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()),
+      modifier =
+        Modifier.fillMaxSize()
+          .padding(top = paddingValues.calculateTopPadding())
+          .windowInsetsPadding(playerAwareInsets.only(WindowInsetsSides.Horizontal))
+          .padding(bottom = if (searchActive) extraKeyboardPadding else 0.dp),
     ) {
       if (searchActive && showSearchContent) {
         when (searchSource) {

@@ -34,6 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -100,9 +101,18 @@ internal constructor(
 
   private var activeSampleToken: Long = 0L
   private var activeSampleJob: Job? = null
+  private var activeLoadToken: Long = 0L
+  private var activeLoadJob: Job? = null
 
   init {
     loadWrappedData(WrappedTimeRange.THIS_YEAR)
+  }
+
+  internal fun cancelActiveWorkForTest() {
+    activeLoadToken++
+    activeLoadJob?.cancel()
+    activeLoadJob = null
+    cancelPendingSamples()
   }
 
   fun cancelPendingSamples() {
@@ -229,29 +239,39 @@ internal constructor(
   }
 
   fun loadWrappedData(range: WrappedTimeRange) {
-    viewModelScope.launch(Dispatchers.IO) {
+    val token = ++activeLoadToken
+    activeLoadJob?.cancel()
+    activeLoadJob = viewModelScope.launch(Dispatchers.IO) {
+      loadWrappedDataInternal(range, token)
+    }
+  }
+
+  private suspend fun loadWrappedDataInternal(range: WrappedTimeRange, token: Long) {
       val loadClearEpoch = WrappedHistoryStore.currentClearEpoch()
+      if (token != activeLoadToken) return
       _uiState.value = WrappedUiState.Loading
 
       val now = nowProvider()
       val (fromTimeStamp, toTimeStamp, yearLabel, referenceYear) = computeRangeBounds(range, now)
 
       val uniqueSongsCount = database.getUniqueSongCountInRange(fromTimeStamp, toTimeStamp).first()
+      if (token != activeLoadToken) return
 
       // Fallback cleanly to All Time if current year doesn't have enough listens yet
       if (uniqueSongsCount < 3) {
         val allTimeSongs = database.getUniqueSongCountInRange(0L, Long.MAX_VALUE).first()
+        if (token != activeLoadToken) return
         if (range != WrappedTimeRange.ALL_TIME && allTimeSongs >= 3) {
           _selectedRange.value = WrappedTimeRange.ALL_TIME
-          loadWrappedData(WrappedTimeRange.ALL_TIME)
-          return@launch
+          loadWrappedDataInternal(WrappedTimeRange.ALL_TIME, token)
+          return
         }
         _uiState.value =
           WrappedUiState.InsufficientData(
             songsPlayed = uniqueSongsCount,
             minSongsRequired = 3,
           )
-        return@launch
+        return
       }
 
       val prefs: Preferences? =
@@ -704,7 +724,7 @@ internal constructor(
             else "$pct% shift vs ${timeMachineYears.dropLast(1).last().year}"
           }
           timeMachineYears.size <= 1 -> "Year One · Origin Chapter"
-          else -> "${timeMachineYears.size} years on Echo"
+          else -> "${timeMachineYears.size} years on VYRA"
         }
       val timeMachine =
         TimeMachineSummary(
@@ -828,9 +848,10 @@ internal constructor(
           thankYouNote = thankYouNote,
         )
 
+      if (token != activeLoadToken) return
       if (WrappedHistoryStore.currentClearEpoch() != loadClearEpoch) {
         _uiState.value = WrappedUiState.InsufficientData(songsPlayed = 0, minSongsRequired = 3)
-        return@launch
+        return
       }
 
       if (range == WrappedTimeRange.THIS_YEAR) {
@@ -861,9 +882,9 @@ internal constructor(
         referenceYear = referenceYear,
         range = range,
         loadClearEpoch = loadClearEpoch,
+        token = token,
       )
     }
-  }
 
   private fun resolveUsableReleaseYear(
     song: Song,
@@ -923,6 +944,7 @@ internal constructor(
     referenceYear: Int,
     range: WrappedTimeRange,
     loadClearEpoch: Long,
+    token: Long,
   ) {
     val missing = topSongs.filter { resolveUsableReleaseYear(it, referenceYear) == null }.take(5)
     if (missing.isEmpty()) return
@@ -930,6 +952,7 @@ internal constructor(
     val verifiedYears = mutableMapOf<String, Int>()
     val estimatedUploadYears = mutableMapOf<String, Int>()
     for (song in missing) {
+      if (token != activeLoadToken) return
       val (verifiedYear, uploadYear) =
         withTimeoutOrNull(1800L) {
           val albumYear =
@@ -961,7 +984,7 @@ internal constructor(
     }
 
     if (verifiedYears.isEmpty() && estimatedUploadYears.isEmpty()) return
-    if (WrappedHistoryStore.currentClearEpoch() != loadClearEpoch) return
+    if (token != activeLoadToken || WrappedHistoryStore.currentClearEpoch() != loadClearEpoch) return
 
     val refreshedSignals = songsWithTime.map { (song, weightMs) ->
       TrackReleaseSignal(
@@ -1060,6 +1083,9 @@ internal constructor(
         withContext(Dispatchers.Main) {
           onComplete(true)
         }
+      } catch (e: CancellationException) {
+        _isPlaylistSaving.value = false
+        throw e
       } catch (e: Exception) {
         _isPlaylistSaving.value = false
         withContext(Dispatchers.Main) {

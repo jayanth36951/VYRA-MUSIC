@@ -8,11 +8,14 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,7 +52,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
@@ -100,6 +106,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,11 +124,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.vyra.music.R
@@ -129,9 +140,13 @@ import vyra.music.nikk21.LocalListenTogetherManager
 import vyra.music.nikk21.LocalPlayerAwareWindowInsets
 import vyra.music.nikk21.LocalPlayerConnection
 import vyra.music.nikk21.constants.ListenTogetherUsernameKey
+import vyra.music.nikk21.listentogether.ChatMessagePayload
 import vyra.music.nikk21.listentogether.ConnectionState
 import vyra.music.nikk21.listentogether.JoinRequestPayload
 import vyra.music.nikk21.listentogether.ListenTogetherEvent
+import vyra.music.nikk21.listentogether.LiveRoomMessage
+import vyra.music.nikk21.listentogether.LiveRoomReaction
+import vyra.music.nikk21.listentogether.MessageDeliveryStatus
 import vyra.music.nikk21.listentogether.RoomState
 import vyra.music.nikk21.listentogether.SuggestionReceivedPayload
 import vyra.music.nikk21.listentogether.TrackInfo
@@ -141,8 +156,10 @@ import vyra.music.nikk21.ui.theme.LocalVyraThemeState
 import vyra.music.nikk21.ui.theme.isNothingTheme
 import vyra.music.nikk21.ui.theme.nothing
 import vyra.music.nikk21.utils.rememberPreference
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class SyncView {
   HOME,
@@ -159,7 +176,7 @@ private enum class SyncRoomMode(val label: String, val tagline: String, val acce
   CUSTOM("Custom Room", "Your own listening vibe", Color(0xFFF59E0B)),
 }
 
-private val SyncReactions = listOf("🔥", "❤️", "🎧", "✨", "👏", "🙌")
+private val SyncReactions = listOf("🔥", "❤️", "🎧", "✨", "👏", "🙌", "🎶", "💯", "😭", "🤘")
 
 private fun extractRoomCodeFromInput(raw: String): String {
   val trimmed = raw.trim()
@@ -222,7 +239,9 @@ fun VyraSyncScreen(
   val rttMs by manager.rtt.collectAsState()
   val pendingJoinRequests by manager.pendingJoinRequests.collectAsState()
   val pendingSuggestions by manager.pendingSuggestions.collectAsState()
-  val chatMessages by manager.chatMessages.collectAsState()
+  val roomMessages by manager.roomMessages.collectAsState()
+  val reactions by manager.reactions.collectAsState()
+  val supportsChat by manager.supportsChat.collectAsState()
   val isHost = roomState?.hostId == userId && userId != null
   val canControl = roomState == null || isHost || roomState?.allowParticipantControl == true
 
@@ -231,6 +250,7 @@ fun VyraSyncScreen(
   var roomCodeInput by rememberSaveable { mutableStateOf("") }
   var selectedMode by rememberSaveable { mutableStateOf(SyncRoomMode.CHILL) }
   var allowGuestControlDraft by rememberSaveable { mutableStateOf(false) }
+  var pendingAllowGuestControl by rememberSaveable { mutableStateOf(false) }
   var view by rememberSaveable { mutableStateOf(SyncView.HOME) }
   var statusMessage by remember { mutableStateOf<String?>(null) }
   var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -238,13 +258,25 @@ fun VyraSyncScreen(
   var showRoomMenu by remember { mutableStateOf(false) }
   var showLeaveConfirm by remember { mutableStateOf(false) }
   var showSettingsSheet by remember { mutableStateOf(false) }
-  var activeReaction by remember { mutableStateOf<String?>(null) }
+  var quickChatText by remember { mutableStateOf("") }
 
-  // Clear reaction pulse briefly after tap
-  LaunchedEffect(activeReaction) {
-    if (activeReaction != null) {
-      delay(1400L)
-      activeReaction = null
+  // Live playback progress polling when in a room
+  var livePositionMs by remember { mutableStateOf(0L) }
+  var liveDurationMs by remember { mutableStateOf(0L) }
+  LaunchedEffect(roomState?.currentTrack?.id, roomState?.isPlaying, playerConnection) {
+    while (roomState != null) {
+      val player = playerConnection?.player
+      if (player != null) {
+        livePositionMs = player.currentPosition.coerceAtLeast(0L)
+        liveDurationMs =
+          player.duration.takeIf { it > 0L }
+            ?: roomState?.currentTrack?.duration?.takeIf { it > 0L }
+            ?: 0L
+      } else {
+        livePositionMs = (roomState?.position ?: 0L).coerceAtLeast(0L)
+        liveDurationMs = (roomState?.currentTrack?.duration ?: 0L).coerceAtLeast(0L)
+      }
+      delay(500L)
     }
   }
 
@@ -255,6 +287,10 @@ fun VyraSyncScreen(
         is ListenTogetherEvent.RoomCreated -> {
           errorMessage = null
           statusMessage = "Your room is ready."
+          if (pendingAllowGuestControl) {
+            pendingAllowGuestControl = false
+            manager.updateRoomSettings(true)
+          }
         }
         is ListenTogetherEvent.JoinApproved -> {
           errorMessage = null
@@ -444,6 +480,33 @@ fun VyraSyncScreen(
                 },
               )
               DropdownMenuItem(
+                text = { Text("Share Current Track to Chat") },
+                leadingIcon = { Icon(Icons.Rounded.MusicNote, null) },
+                onClick = {
+                  showRoomMenu = false
+                  val mediaId =
+                    roomState?.currentTrack?.id
+                      ?: playerConnection?.player?.currentMediaItem?.mediaId
+                  val title =
+                    roomState?.currentTrack?.title
+                      ?: playerConnection?.player?.mediaMetadata?.title?.toString()
+                  if (mediaId.isNullOrBlank() || title.isNullOrBlank()) {
+                    Toast.makeText(context, "No track playing to share.", Toast.LENGTH_SHORT).show()
+                  } else {
+                    val sent =
+                      manager.sendChatMessage(
+                        "Now listening: $title\nhttps://music.youtube.com/watch?v=$mediaId",
+                      )
+                    Toast.makeText(
+                        context,
+                        if (sent) "Shared track to chat" else "Couldn't share track right now.",
+                        Toast.LENGTH_SHORT,
+                      )
+                      .show()
+                  }
+                },
+              )
+              DropdownMenuItem(
                 text = { Text("Sync Playback") },
                 leadingIcon = { Icon(Icons.Rounded.Sync, null) },
                 onClick = {
@@ -530,16 +593,40 @@ fun VyraSyncScreen(
           userId = userId,
           isHost = isHost,
           canControl = canControl,
+          isConnected = connectionState == ConnectionState.CONNECTED,
+          supportsChat = supportsChat,
           selectedMode = selectedMode,
           pendingJoinRequests = pendingJoinRequests,
           pendingSuggestions = pendingSuggestions,
-          chatCount = chatMessages.size,
-          activeReaction = activeReaction,
+          chatMessages = roomMessages,
+          reactions = reactions,
+          quickChatText = quickChatText,
+          onQuickChatTextChange = { quickChatText = it },
+          onQuickChatSend = {
+            val trimmed = quickChatText.trim()
+            if (trimmed.isNotEmpty()) {
+              if (!supportsChat) {
+                Toast.makeText(
+                    context,
+                    "This server doesn't support live chat. Switch to Hugging Face Sync in Sync Settings.",
+                    Toast.LENGTH_LONG,
+                  )
+                  .show()
+              } else if (manager.sendChatMessage(trimmed)) {
+                quickChatText = ""
+              } else {
+                Toast.makeText(context, "Couldn't send message. Check connection.", Toast.LENGTH_SHORT).show()
+              }
+            }
+          },
+          livePositionMs = livePositionMs,
+          liveDurationMs = liveDurationMs,
           animate = animationsAllowed,
           bottomPad = bottomPad,
           onCopyCode = { copyText("Room Code", roomState!!.roomCode) },
           onShare = { shareRoom(roomState!!.roomCode) },
           onOpenChat = { navController.navigate("listen_together/chat") },
+          onOpenServerSettings = { navController.navigate("settings/integrations/listen_together") },
           onOpenQueue = { showQueueSheet = true },
           onSyncNow = {
             manager.requestSync()
@@ -551,13 +638,45 @@ fun VyraSyncScreen(
           },
           onSkipPrev = { playerConnection?.seekToPrevious() },
           onSkipNext = { playerConnection?.seekToNext() },
+          onSuggestCurrentTrack = {
+            val player = playerConnection?.player
+            val mediaId = player?.currentMediaItem?.mediaId
+            val meta = player?.mediaMetadata
+            val title = meta?.title?.toString()
+            if (mediaId.isNullOrBlank() || title.isNullOrBlank()) {
+              Toast.makeText(context, "Play a song locally first to request it.", Toast.LENGTH_SHORT).show()
+            } else {
+              manager.suggestTrack(
+                TrackInfo(
+                  id = mediaId,
+                  title = title,
+                  artist = meta.artist?.toString().orEmpty(),
+                  album = meta.albumTitle?.toString(),
+                  duration = player.duration.coerceAtLeast(0L),
+                  thumbnail = meta.artworkUri?.toString(),
+                ),
+              )
+              Toast.makeText(context, "Sent song request to host", Toast.LENGTH_SHORT).show()
+            }
+          },
           onApproveJoin = { manager.approveJoin(it) },
           onRejectJoin = { manager.rejectJoin(it) },
           onApproveSuggestion = { manager.approveSuggestion(it) },
           onRejectSuggestion = { manager.rejectSuggestion(it) },
           onKickUser = { manager.kickUser(it) },
           onTransferHost = { manager.transferHost(it) },
-          onReactionTap = { activeReaction = it },
+          onReactionTap = { emoji ->
+            if (!supportsChat) {
+              Toast.makeText(
+                  context,
+                  "Switch to Hugging Face Sync in Sync Settings for live reactions.",
+                  Toast.LENGTH_LONG,
+                )
+                .show()
+            } else if (!manager.sendReaction(emoji)) {
+              Toast.makeText(context, "Couldn't send reaction. Check connection.", Toast.LENGTH_SHORT).show()
+            }
+          },
           modifier = Modifier.weight(1f),
         )
       } else {
@@ -605,6 +724,7 @@ fun VyraSyncScreen(
                     return@CreateRoomContent
                   }
                   onSavedUsernameChange(cleanName)
+                  pendingAllowGuestControl = allowGuestControlDraft
                   errorMessage = null
                   statusMessage = "Preparing your listening room..."
                   manager.createRoom(cleanName)
@@ -1101,22 +1221,31 @@ private fun LiveSyncRoomContent(
   userId: String?,
   isHost: Boolean,
   canControl: Boolean,
+  isConnected: Boolean,
+  supportsChat: Boolean,
   selectedMode: SyncRoomMode,
   pendingJoinRequests: List<JoinRequestPayload>,
   pendingSuggestions: List<SuggestionReceivedPayload>,
-  chatCount: Int,
-  activeReaction: String?,
+  chatMessages: List<LiveRoomMessage>,
+  reactions: List<LiveRoomReaction>,
+  quickChatText: String,
+  onQuickChatTextChange: (String) -> Unit,
+  onQuickChatSend: () -> Unit,
+  livePositionMs: Long,
+  liveDurationMs: Long,
   animate: Boolean,
   bottomPad: androidx.compose.ui.unit.Dp,
   onCopyCode: () -> Unit,
   onShare: () -> Unit,
   onOpenChat: () -> Unit,
+  onOpenServerSettings: () -> Unit,
   onOpenQueue: () -> Unit,
   onSyncNow: () -> Unit,
   onLeave: () -> Unit,
   onTogglePlayPause: () -> Unit,
   onSkipPrev: () -> Unit,
   onSkipNext: () -> Unit,
+  onSuggestCurrentTrack: () -> Unit,
   onApproveJoin: (String) -> Unit,
   onRejectJoin: (String) -> Unit,
   onApproveSuggestion: (String) -> Unit,
@@ -1129,49 +1258,75 @@ private fun LiveSyncRoomContent(
   val colors = MaterialTheme.colorScheme
   val accent = selectedMode.accent
   val currentTrack = room.currentTrack
+  val progressFraction =
+    if (liveDurationMs > 0L) (livePositionMs.toFloat() / liveDurationMs.toFloat()).coerceIn(0f, 1f)
+    else 0f
 
   LazyColumn(
     modifier = modifier.fillMaxWidth(),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomPad),
     verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
-    // Room Code & Invite Strip
+    // Room Code, Role & Invite Strip
     item {
       VyraThemedCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        Column(
           modifier = Modifier.fillMaxWidth().padding(14.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "ROOM CODE",
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.onSurfaceVariant,
-            )
-            Text(
-              text = room.roomCode,
-              style =
-                MaterialTheme.typography.titleLarge.copy(
-                  fontFamily = FontFamily.Monospace,
-                  fontWeight = FontWeight.ExtraBold,
-                ),
-              color = accent,
-            )
-          }
-          Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            IconButton(onClick = onCopyCode) {
-              Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy code")
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "ROOM CODE",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+              )
+              Text(
+                text = room.roomCode,
+                style =
+                  MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                  ),
+                color = accent,
+              )
             }
-            IconButton(onClick = onShare) {
-              Icon(Icons.Rounded.Share, contentDescription = "Share room")
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              IconButton(onClick = onCopyCode) {
+                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy code")
+              }
+              IconButton(onClick = onShare) {
+                Icon(Icons.Rounded.Share, contentDescription = "Share room")
+              }
+            }
+          }
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            RoomInfoPill(
+              label = if (isHost) "HOST" else "LISTENER",
+              color = if (isHost) accent else colors.primary,
+            )
+            RoomInfoPill(
+              label = if (room.allowParticipantControl) "SHARED AUX" else "HOST CONTROLS",
+              color =
+                if (room.allowParticipantControl) Color(0xFF10B981)
+                else colors.onSurfaceVariant,
+            )
+            if (!isConnected) {
+              RoomInfoPill(label = "RECONNECTING", color = Color(0xFFF59E0B))
             }
           }
         }
       }
     }
 
-    // Now Playing Card
+    // Now Playing Card with Floating Animated Emoji Reactions
     item {
       VyraThemedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -1202,13 +1357,11 @@ private fun LiveSyncRoomContent(
                 modifier = Modifier.size(64.dp),
               )
             }
-            if (activeReaction != null) {
-              Text(
-                text = activeReaction,
-                style = MaterialTheme.typography.displayLarge,
-                modifier = Modifier.align(Alignment.Center),
-              )
-            }
+            FloatingReactionsOverlay(
+              reactions = reactions,
+              animate = animate,
+              modifier = Modifier.fillMaxSize(),
+            )
           }
 
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1231,6 +1384,45 @@ private fun LiveSyncRoomContent(
               overflow = TextOverflow.Ellipsis,
               textAlign = TextAlign.Center,
             )
+          }
+
+          // Live playback progress bar
+          if (liveDurationMs > 0L) {
+            Column(
+              modifier = Modifier.fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Box(
+                modifier =
+                  Modifier.fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHighest),
+              ) {
+                Box(
+                  modifier =
+                    Modifier.fillMaxWidth(progressFraction)
+                      .height(4.dp)
+                      .clip(CircleShape)
+                      .background(accent),
+                )
+              }
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Text(
+                  text = formatDurationMs(livePositionMs),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.onSurfaceVariant,
+                )
+                Text(
+                  text = formatDurationMs(liveDurationMs),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.onSurfaceVariant,
+                )
+              }
+            }
           }
 
           SyncWaveformVisualizer(
@@ -1269,17 +1461,25 @@ private fun LiveSyncRoomContent(
           }
 
           if (!canControl) {
-            Text(
-              text = "Host controls playback in this room",
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.onSurfaceVariant,
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(
+                text = "Host controls playback",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+              )
+              TextButton(onClick = onSuggestCurrentTrack) {
+                Text("Request My Track", style = MaterialTheme.typography.labelSmall)
+              }
+            }
           }
         }
       }
     }
 
-    // Reactions & Quick Room Bar
+    // Synced Emoji Reactions Strip
     item {
       Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1289,14 +1489,20 @@ private fun LiveSyncRoomContent(
           Surface(
             shape = CircleShape,
             color = colors.surfaceContainerHigh,
+            border = BorderStroke(0.6.dp, accent.copy(alpha = 0.22f)),
             modifier = Modifier.clip(CircleShape).clickable { onReactionTap(emoji) },
           ) {
-            Text(text = emoji, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            Text(
+              text = emoji,
+              fontSize = 18.sp,
+              modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+            )
           }
         }
       }
     }
 
+    // Quick Action Buttons
     item {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1309,7 +1515,7 @@ private fun LiveSyncRoomContent(
         ) {
           Icon(Icons.Rounded.ChatBubbleOutline, null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.width(6.dp))
-          Text(if (chatCount > 0) "Chat ($chatCount)" else "Chat", maxLines = 1)
+          Text(if (chatMessages.isNotEmpty()) "Chat (${chatMessages.size})" else "Chat", maxLines = 1)
         }
         OutlinedButton(
           onClick = onOpenQueue,
@@ -1322,6 +1528,185 @@ private fun LiveSyncRoomContent(
         }
         IconButton(onClick = onSyncNow) {
           Icon(Icons.Rounded.Sync, contentDescription = "Sync now")
+        }
+      }
+    }
+
+    // Inline Live Chat Preview & Quick Message Composer
+    item {
+      VyraThemedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                Icons.Rounded.ChatBubbleOutline,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(17.dp),
+              )
+              Text(
+                text = "Live Chat",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+              )
+            }
+            TextButton(onClick = onOpenChat, contentPadding = PaddingValues(horizontal = 8.dp)) {
+              Text(
+                text = if (chatMessages.isEmpty()) "Open" else "View all (${chatMessages.size})",
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+              )
+            }
+          }
+
+          if (!supportsChat) {
+            Surface(
+              shape = RoundedCornerShape(12.dp),
+              color = colors.errorContainer.copy(alpha = 0.55f),
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Text(
+                  text = "This server doesn't support live chat or reactions. Switch to Hugging Face Sync.",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = colors.onErrorContainer,
+                  modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenServerSettings) {
+                  Text("Switch")
+                }
+              }
+            }
+          } else if (chatMessages.isEmpty()) {
+            Text(
+              text = "Say hi or drop a reaction to everyone in ${room.roomCode}.",
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.onSurfaceVariant,
+            )
+          } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              chatMessages.takeLast(3).forEach { msg ->
+                val isSelf = msg.senderId == userId
+                Row(
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(
+                        if (isSelf) accent.copy(alpha = 0.14f)
+                        else colors.surfaceContainerHigh.copy(alpha = 0.7f),
+                      )
+                      .clickable(onClick = onOpenChat)
+                      .padding(horizontal = 10.dp, vertical = 7.dp),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = if (isSelf) "You" else msg.senderName,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1,
+                  )
+                  Text(
+                    text =
+                      when {
+                        msg.isDeleted -> "This message was deleted"
+                        msg.isEdited -> "${msg.text} (edited)"
+                        else -> msg.text
+                      },
+                    style = MaterialTheme.typography.bodySmall,
+                    color =
+                      if (msg.isDeleted) colors.onSurfaceVariant
+                      else colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                  )
+                  if (isSelf && !msg.isDeleted) {
+                    when (msg.deliveryStatus) {
+                      MessageDeliveryStatus.SENDING ->
+                        Text(
+                          text = "…",
+                          style = MaterialTheme.typography.labelSmall,
+                          color = colors.onSurfaceVariant,
+                        )
+                      MessageDeliveryStatus.FAILED ->
+                        Text(
+                          text = "!",
+                          style = MaterialTheme.typography.labelSmall,
+                          fontWeight = FontWeight.Bold,
+                          color = colors.error,
+                        )
+                      MessageDeliveryStatus.SENT -> Unit
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            val chatEnabled = isConnected && supportsChat
+            OutlinedTextField(
+              value = quickChatText,
+              onValueChange = onQuickChatTextChange,
+              placeholder = {
+                Text(
+                  when {
+                    !supportsChat -> "Switch server to enable chat"
+                    isConnected -> "Send a message..."
+                    else -> "Reconnecting..."
+                  },
+                )
+              },
+              singleLine = true,
+              enabled = chatEnabled,
+              shape = CircleShape,
+              keyboardOptions =
+                KeyboardOptions(imeAction = ImeAction.Send, keyboardType = KeyboardType.Text),
+              keyboardActions = KeyboardActions(onSend = { onQuickChatSend() }),
+              modifier = Modifier.weight(1f),
+            )
+            Surface(
+              shape = CircleShape,
+              color =
+                if (chatEnabled && quickChatText.isNotBlank()) accent
+                else colors.surfaceContainerHighest,
+              modifier =
+                Modifier.size(44.dp)
+                  .clip(CircleShape)
+                  .clickable(enabled = chatEnabled && quickChatText.isNotBlank(), onClick = onQuickChatSend),
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Rounded.Send,
+                  contentDescription = "Send message",
+                  tint =
+                    if (isConnected && quickChatText.isNotBlank()) Color.Black
+                    else colors.onSurfaceVariant,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+            }
+          }
         }
       }
     }
@@ -1648,6 +2033,121 @@ private fun ConnectionStatusBadge(
       )
     }
   }
+}
+
+@Composable
+private fun RoomInfoPill(
+  label: String,
+  color: Color,
+) {
+  Surface(
+    shape = CircleShape,
+    color = color.copy(alpha = 0.14f),
+    border = BorderStroke(0.7.dp, color.copy(alpha = 0.36f)),
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelSmall,
+      fontWeight = FontWeight.Bold,
+      color = color,
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+    )
+  }
+}
+
+@Composable
+private fun FloatingReactionsOverlay(
+  reactions: List<LiveRoomReaction>,
+  animate: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+    reactions.forEach { reaction ->
+      key(reaction.id) {
+        FloatingReactionBubble(
+          reaction = reaction,
+          animate = animate,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun FloatingReactionBubble(
+  reaction: LiveRoomReaction,
+  animate: Boolean,
+) {
+  val seed = remember(reaction.id) { abs(reaction.id * 37L + reaction.emoji.hashCode()).toInt() }
+  val horizontalLaneDp = remember(seed) { ((seed % 5) - 2) * 38f }
+  val progress = remember(reaction.id) { Animatable(0f) }
+  val scaleAnim = remember(reaction.id) { Animatable(if (animate) 0.4f else 1f) }
+
+  LaunchedEffect(reaction.id, animate) {
+    if (animate) {
+      launch {
+        scaleAnim.animateTo(
+          targetValue = 1.15f,
+          animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
+        )
+      }
+      progress.animateTo(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 2700, easing = FastOutSlowInEasing),
+      )
+    } else {
+      progress.snapTo(0.35f)
+      scaleAnim.snapTo(1f)
+    }
+  }
+
+  val p = progress.value
+  val riseDp = p * 185f + 16f
+  val swayDp = if (animate) sin(p * Math.PI * 3.0 + seed).toFloat() * 14f else 0f
+  val alpha =
+    when {
+      !animate -> 1f
+      p < 0.12f -> p / 0.12f
+      p < 0.72f -> 1f
+      else -> (1f - p) / 0.28f
+    }.coerceIn(0f, 1f)
+
+  Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    modifier =
+      Modifier.graphicsLayer {
+        translationX = (horizontalLaneDp + swayDp) * density
+        translationY = -riseDp * density
+        scaleX = scaleAnim.value
+        scaleY = scaleAnim.value
+        this.alpha = alpha
+      },
+  ) {
+    Text(
+      text = reaction.emoji,
+      fontSize = 36.sp,
+    )
+    Surface(
+      shape = CircleShape,
+      color = Color.Black.copy(alpha = 0.62f),
+    ) {
+      Text(
+        text = if (reaction.isSelf) "You" else reaction.username,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = Color.White,
+        maxLines = 1,
+        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+      )
+    }
+  }
+}
+
+private fun formatDurationMs(ms: Long): String {
+  val totalSec = (ms / 1000L).coerceAtLeast(0L)
+  val mins = totalSec / 60L
+  val secs = totalSec % 60L
+  return "%d:%02d".format(mins, secs)
 }
 
 @Composable

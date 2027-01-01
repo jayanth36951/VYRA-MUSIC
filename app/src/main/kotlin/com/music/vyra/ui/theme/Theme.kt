@@ -27,7 +27,9 @@ import com.materialkolor.score.Score
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import vyra.music.nikk21.constants.AppFont
+import vyra.music.nikk21.constants.DarkModeKey
 import vyra.music.nikk21.constants.SelectedFontKey
+import vyra.music.nikk21.constants.VyraAnimationLevelKey
 import vyra.music.nikk21.constants.VyraAnimationSpeedKey
 import vyra.music.nikk21.constants.VyraAnimationsEnabledKey
 import vyra.music.nikk21.constants.VyraArtworkShapeKey
@@ -41,6 +43,8 @@ import vyra.music.nikk21.constants.VyraPlayerLayoutKey
 import vyra.music.nikk21.constants.VyraReducedMotionKey
 import vyra.music.nikk21.constants.VyraShadowIntensityKey
 import vyra.music.nikk21.constants.VyraThemePresetKey
+import vyra.music.nikk21.ui.screens.settings.DarkMode
+import vyra.music.nikk21.utils.rememberEnumPreference
 import vyra.music.nikk21.utils.rememberPreference
 
 val DefaultThemeColor = Color(0xFFE52038)
@@ -72,7 +76,20 @@ fun echomusicTheme(
   val vyraIconStyle by rememberPreference(VyraIconStyleKey, "rounded")
   val vyraAnimationsEnabled by rememberPreference(VyraAnimationsEnabledKey, true)
   val vyraAnimationSpeed by rememberPreference(VyraAnimationSpeedKey, 1f)
+  val vyraAnimationLevelId by rememberPreference(VyraAnimationLevelKey, VyraAnimationLevel.BALANCED.id)
   val vyraReducedMotion by rememberPreference(VyraReducedMotionKey, false)
+  val context = LocalContext.current
+  val systemAnimatorScale =
+    remember(context) {
+      runCatching {
+          android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+          )
+        }
+        .getOrDefault(1f)
+    }
 
   val persistedState =
     remember(
@@ -88,12 +105,15 @@ fun echomusicTheme(
       vyraIconStyle,
       vyraAnimationsEnabled,
       vyraAnimationSpeed,
+      vyraAnimationLevelId,
       vyraReducedMotion,
+      systemAnimatorScale,
       isIosTheme,
       isNothingTheme,
     ) {
       val resolvedPreset = VyraThemePresets.findById(vyraPresetId)
       val resolvedMode = VyraInterfaceMode.fromId(vyraModeId)
+      val resolvedReduced = vyraReducedMotion || systemAnimatorScale <= 0f
       VyraThemeRuntimeState(
         preset = resolvedPreset,
         interfaceMode = resolvedMode,
@@ -106,7 +126,8 @@ fun echomusicTheme(
         dynamicColorMode = VyraDynamicColorMode.fromId(vyraDynamicModeId),
         animationsEnabled = vyraAnimationsEnabled,
         animationSpeed = vyraAnimationSpeed,
-        reducedMotion = vyraReducedMotion,
+        animationLevel = VyraAnimationLevel.fromId(vyraAnimationLevelId),
+        reducedMotion = resolvedReduced,
         iconStyle = vyraIconStyle,
       )
     }
@@ -115,11 +136,16 @@ fun echomusicTheme(
   val vyraPreset = vyraRuntimeState.preset
   val effectiveIos = vyraRuntimeState.isIosMode
   val effectiveNothing = isNothingTheme || vyraRuntimeState.isNothingSystem
+  val darkModePref by rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
   val effectiveAmoled = pureBlack || vyraRuntimeState.isAmoledMode
   val effectiveDark =
-    if (effectiveAmoled) true
-    else if (isCyberpunkTheme) darkTheme
-    else vyraPreset.isDark
+    when {
+      effectiveAmoled -> true
+      isCyberpunkTheme -> darkTheme
+      overrideState != null -> darkTheme
+      darkModePref == DarkMode.AUTO -> darkTheme
+      else -> darkModePref == DarkMode.ON
+    }
 
   val brandFont =
     remember(selectedFontValue, customFontPathValue) {
@@ -168,28 +194,59 @@ fun echomusicTheme(
         )
       remember(dynamicMono) { dynamicMono.toGrayscaleColorScheme() }
     } else {
-      remember(vyraPreset, effectiveAmoled, resolvedAccent) {
+      remember(vyraPreset, effectiveAmoled, effectiveDark, resolvedAccent) {
         vyraPreset.toColorScheme(
           forceAmoled = effectiveAmoled,
           overrideAccent = resolvedAccent,
+          forceDark = effectiveDark,
         )
       }
     }
 
-  val animDuration =
-    if (vyraRuntimeState.animationsEnabled && !vyraRuntimeState.reducedMotion) {
-      (320 / vyraRuntimeState.animationSpeed).toInt().coerceIn(120, 680)
-    } else 0
-  val animatedPrimary by animateColorAsState(baseColorScheme.primary, tween(animDuration), label = "primaryColor")
-  val animatedBackground by animateColorAsState(baseColorScheme.background, tween(animDuration), label = "bgColor")
-  val animatedSurface by animateColorAsState(baseColorScheme.surface, tween(animDuration), label = "surfaceColor")
+  val animDuration = VyraMotion.colorDurationMs(vyraRuntimeState)
+  val colorSpec = remember(animDuration) { tween<Color>(durationMillis = animDuration) }
+  val animatedPrimary by animateColorAsState(baseColorScheme.primary, colorSpec, label = "primary")
+  val animatedOnPrimary by animateColorAsState(baseColorScheme.onPrimary, colorSpec, label = "onPrimary")
+  val animatedPrimaryContainer by animateColorAsState(baseColorScheme.primaryContainer, colorSpec, label = "primaryContainer")
+  val animatedOnPrimaryContainer by animateColorAsState(baseColorScheme.onPrimaryContainer, colorSpec, label = "onPrimaryContainer")
+  val animatedSecondary by animateColorAsState(baseColorScheme.secondary, colorSpec, label = "secondary")
+  val animatedSecondaryContainer by animateColorAsState(baseColorScheme.secondaryContainer, colorSpec, label = "secondaryContainer")
+  val animatedOnSecondaryContainer by animateColorAsState(baseColorScheme.onSecondaryContainer, colorSpec, label = "onSecondaryContainer")
+  val animatedBackground by animateColorAsState(baseColorScheme.background, colorSpec, label = "bg")
+  val animatedOnBackground by animateColorAsState(baseColorScheme.onBackground, colorSpec, label = "onBg")
+  val animatedSurface by animateColorAsState(baseColorScheme.surface, colorSpec, label = "surface")
+  val animatedOnSurface by animateColorAsState(baseColorScheme.onSurface, colorSpec, label = "onSurface")
+  val animatedSurfaceVariant by animateColorAsState(baseColorScheme.surfaceVariant, colorSpec, label = "surfaceVariant")
+  val animatedOnSurfaceVariant by animateColorAsState(baseColorScheme.onSurfaceVariant, colorSpec, label = "onSurfaceVariant")
+  val animatedContainerLow by animateColorAsState(baseColorScheme.surfaceContainerLow, colorSpec, label = "containerLow")
+  val animatedContainer by animateColorAsState(baseColorScheme.surfaceContainer, colorSpec, label = "container")
+  val animatedContainerHigh by animateColorAsState(baseColorScheme.surfaceContainerHigh, colorSpec, label = "containerHigh")
+  val animatedContainerHighest by animateColorAsState(baseColorScheme.surfaceContainerHighest, colorSpec, label = "containerHighest")
+  val animatedOutline by animateColorAsState(baseColorScheme.outline, colorSpec, label = "outline")
+  val animatedOutlineVariant by animateColorAsState(baseColorScheme.outlineVariant, colorSpec, label = "outlineVariant")
 
   val colorScheme =
     remember(
       baseColorScheme,
       animatedPrimary,
+      animatedOnPrimary,
+      animatedPrimaryContainer,
+      animatedOnPrimaryContainer,
+      animatedSecondary,
+      animatedSecondaryContainer,
+      animatedOnSecondaryContainer,
       animatedBackground,
+      animatedOnBackground,
       animatedSurface,
+      animatedOnSurface,
+      animatedSurfaceVariant,
+      animatedOnSurfaceVariant,
+      animatedContainerLow,
+      animatedContainer,
+      animatedContainerHigh,
+      animatedContainerHighest,
+      animatedOutline,
+      animatedOutlineVariant,
       effectiveAmoled,
       effectiveDark,
       isMonochrome,
@@ -198,8 +255,25 @@ fun echomusicTheme(
       val smoothed =
         baseColorScheme.copy(
           primary = animatedPrimary,
+          onPrimary = animatedOnPrimary,
+          primaryContainer = animatedPrimaryContainer,
+          onPrimaryContainer = animatedOnPrimaryContainer,
+          secondary = animatedSecondary,
+          secondaryContainer = animatedSecondaryContainer,
+          onSecondaryContainer = animatedOnSecondaryContainer,
           background = animatedBackground,
+          onBackground = animatedOnBackground,
           surface = animatedSurface,
+          onSurface = animatedOnSurface,
+          surfaceVariant = animatedSurfaceVariant,
+          onSurfaceVariant = animatedOnSurfaceVariant,
+          surfaceContainerLowest = animatedBackground,
+          surfaceContainerLow = animatedContainerLow,
+          surfaceContainer = animatedContainer,
+          surfaceContainerHigh = animatedContainerHigh,
+          surfaceContainerHighest = animatedContainerHighest,
+          outline = animatedOutline,
+          outlineVariant = animatedOutlineVariant,
         )
       if (!isCyberpunkTheme && effectiveDark && effectiveAmoled) {
         smoothed.pureBlack(true)

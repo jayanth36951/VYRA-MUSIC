@@ -44,6 +44,12 @@ class MessageCodec(
     }
   }
 
+  /**
+   * Encodes a message explicitly as a raw JSON frame even when the connection has upgraded to
+   * Protobuf. Used for message types like `CHAT` that have no Protobuf schema definition.
+   */
+  fun encodeJsonFrame(msgType: String, payload: Any?): ByteArray = encodeJson(msgType, payload)
+
   fun decode(data: ByteArray): Pair<String, ByteArray> {
     val detectedFormat = detectMessageFormat(data)
 
@@ -356,6 +362,9 @@ class MessageCodec(
         val pb = Listentogether.SuggestionRejectedPayload.parseFrom(payloadBytes)
         SuggestionRejectedPayload(pb.suggestionId, pb.reason.let { if (it.isEmpty()) null else it })
       }
+      MessageTypes.CHAT ->
+        runCatching { json.decodeFromString<ChatMessagePayload>(payloadBytes.decodeToString()) }
+          .getOrNull()
       MessageTypes.ROOM_SETTINGS_CHANGED -> {
         val pb = Listentogether.UpdateRoomSettingsPayload.parseFrom(payloadBytes)
         UpdateRoomSettingsPayload(pb.allowParticipantControl)

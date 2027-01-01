@@ -10,11 +10,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,14 +44,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -73,6 +81,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -95,7 +104,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -113,6 +124,7 @@ import vyra.music.nikk21.constants.IsMonochromeThemeKey
 import vyra.music.nikk21.constants.IsNothingThemeKey
 import vyra.music.nikk21.constants.PureBlackKey
 import vyra.music.nikk21.constants.SelectedThemeColorKey
+import vyra.music.nikk21.constants.VyraAnimationLevelKey
 import vyra.music.nikk21.constants.VyraAnimationSpeedKey
 import vyra.music.nikk21.constants.VyraAnimationsEnabledKey
 import vyra.music.nikk21.constants.VyraArtworkShapeKey
@@ -134,13 +146,16 @@ import vyra.music.nikk21.ui.component.VyraThemedCard
 import vyra.music.nikk21.ui.theme.DefaultThemeColor
 import vyra.music.nikk21.ui.theme.NothingFonts
 import vyra.music.nikk21.ui.theme.NothingRed
+import vyra.music.nikk21.ui.theme.VyraAnimationLevel
 import vyra.music.nikk21.ui.theme.VyraArtworkShape
 import vyra.music.nikk21.ui.theme.VyraCardStyle
 import vyra.music.nikk21.ui.theme.VyraDesignSystem
 import vyra.music.nikk21.ui.theme.VyraDynamicColorMode
 import vyra.music.nikk21.ui.theme.VyraInterfaceMode
+import vyra.music.nikk21.ui.theme.VyraOfficialAccents
 import vyra.music.nikk21.ui.theme.VyraPlayerLayout
 import vyra.music.nikk21.ui.theme.VyraThemeCategory
+import vyra.music.nikk21.ui.theme.VyraThemeMode
 import vyra.music.nikk21.ui.theme.VyraThemePreset
 import vyra.music.nikk21.ui.theme.VyraThemePresets
 import vyra.music.nikk21.ui.theme.VyraThemeRuntimeState
@@ -176,7 +191,8 @@ private data class SavedPersonalTheme(
 @Composable
 fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
   val context = LocalContext.current
-  val (_, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
+  val systemInDark = isSystemInDarkTheme()
+  val (persistedDarkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, DarkMode.AUTO)
   val (_, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
   val (_, onMonochromeChange) = rememberPreference(IsMonochromeThemeKey, defaultValue = false)
   val (_, onNothingThemeChange) = rememberPreference(IsNothingThemeKey, defaultValue = false)
@@ -211,6 +227,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(VyraAnimationsEnabledKey, true)
   val (persistedAnimationSpeed, onPersistedAnimationSpeedChange) =
     rememberPreference(VyraAnimationSpeedKey, 1f)
+  val (persistedAnimationLevelId, onPersistedAnimationLevelChange) =
+    rememberPreference(VyraAnimationLevelKey, VyraAnimationLevel.BALANCED.id)
   val (persistedReducedMotion, onPersistedReducedMotionChange) =
     rememberPreference(VyraReducedMotionKey, false)
 
@@ -225,6 +243,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
   // === STAGED PREVIEW DRAFT STATE (does not mutate DataStore until user clicks Apply Theme) ===
   var draftPreset by remember(persistedPresetId) { mutableStateOf(persistedPreset) }
+  var draftDarkMode by remember(persistedDarkMode) { mutableStateOf(persistedDarkMode) }
   var draftMode by
     remember(persistedModeId) { mutableStateOf(VyraInterfaceMode.fromId(persistedModeId)) }
   var draftDynamicColorMode by
@@ -257,8 +276,17 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     remember(persistedAnimationsEnabled) { mutableStateOf(persistedAnimationsEnabled) }
   var draftAnimationSpeed by
     remember(persistedAnimationSpeed) { mutableFloatStateOf(persistedAnimationSpeed) }
+  var draftAnimationLevel by
+    remember(persistedAnimationLevelId) {
+      mutableStateOf(VyraAnimationLevel.fromId(persistedAnimationLevelId))
+    }
   var draftReducedMotion by
     remember(persistedReducedMotion) { mutableStateOf(persistedReducedMotion) }
+  var showCustomColorPicker by remember { mutableStateOf(false) }
+  var customHexInput by
+    remember(draftAccentInt) {
+      mutableStateOf(String.format("#%06X", 0xFFFFFF and draftAccentInt))
+    }
 
   val baselineAccentInt =
     if (VyraDynamicColorMode.fromId(persistedDynamicModeId) == VyraDynamicColorMode.CUSTOM) {
@@ -268,6 +296,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     }
   val hasPendingChanges =
     draftPreset.id != persistedPresetId ||
+      draftDarkMode != persistedDarkMode ||
       draftMode.id != persistedModeId ||
       draftAccentInt != baselineAccentInt ||
       kotlin.math.abs(draftCornerRadius - persistedCornerRadius) > 0.5f ||
@@ -280,7 +309,29 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       draftIconStyle != persistedIconStyle ||
       draftAnimationsEnabled != persistedAnimationsEnabled ||
       kotlin.math.abs(draftAnimationSpeed - persistedAnimationSpeed) > 0.02f ||
+      draftAnimationLevel.id != persistedAnimationLevelId ||
       draftReducedMotion != persistedReducedMotion
+
+  val activeThemeMode =
+    remember(draftDarkMode, draftMode, draftDynamicColorMode) {
+      when {
+        draftDynamicColorMode == VyraDynamicColorMode.ALBUM_ART ||
+          draftMode == VyraInterfaceMode.DYNAMIC -> VyraThemeMode.DYNAMIC
+        draftMode == VyraInterfaceMode.AMOLED -> VyraThemeMode.AMOLED
+        draftDarkMode == DarkMode.AUTO -> VyraThemeMode.SYSTEM
+        draftDarkMode == DarkMode.ON -> VyraThemeMode.DARK
+        else -> VyraThemeMode.LIGHT
+      }
+    }
+
+  val previewDarkTheme =
+    remember(draftDarkMode, draftMode, systemInDark) {
+      when {
+        draftMode == VyraInterfaceMode.AMOLED -> true
+        draftDarkMode == DarkMode.AUTO -> systemInDark
+        else -> draftDarkMode == DarkMode.ON
+      }
+    }
 
   val previewState =
     remember(
@@ -295,6 +346,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       draftDynamicColorMode,
       draftAnimationsEnabled,
       draftAnimationSpeed,
+      draftAnimationLevel,
       draftReducedMotion,
       draftIconStyle,
     ) {
@@ -310,6 +362,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         dynamicColorMode = draftDynamicColorMode,
         animationsEnabled = draftAnimationsEnabled,
         animationSpeed = draftAnimationSpeed,
+        animationLevel = draftAnimationLevel,
         reducedMotion = draftReducedMotion,
         iconStyle = draftIconStyle,
       )
@@ -333,6 +386,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
   val selectPresetForPreview: (VyraThemePreset) -> Unit = { preset ->
     draftPreset = preset
+    draftDarkMode = if (preset.isDark) DarkMode.ON else DarkMode.OFF
     draftMode =
       if (preset.designSystem == VyraDesignSystem.IPHONE) VyraInterfaceMode.IOS
       else VyraInterfaceMode.CLASSIC
@@ -346,8 +400,52 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     }
   }
 
+  val selectThemeMode: (VyraThemeMode) -> Unit = { mode ->
+    when (mode) {
+      VyraThemeMode.DARK -> {
+        draftDarkMode = DarkMode.ON
+        if (draftMode == VyraInterfaceMode.AMOLED || draftMode == VyraInterfaceMode.DYNAMIC) {
+          draftMode = VyraInterfaceMode.CLASSIC
+        }
+        if (draftDynamicColorMode == VyraDynamicColorMode.ALBUM_ART) {
+          draftDynamicColorMode = VyraDynamicColorMode.FIXED
+        }
+      }
+      VyraThemeMode.LIGHT -> {
+        draftDarkMode = DarkMode.OFF
+        if (draftMode == VyraInterfaceMode.AMOLED || draftMode == VyraInterfaceMode.DYNAMIC) {
+          draftMode = VyraInterfaceMode.CLASSIC
+        }
+        if (draftDynamicColorMode == VyraDynamicColorMode.ALBUM_ART) {
+          draftDynamicColorMode = VyraDynamicColorMode.FIXED
+        }
+      }
+      VyraThemeMode.SYSTEM -> {
+        draftDarkMode = DarkMode.AUTO
+        if (draftMode == VyraInterfaceMode.AMOLED || draftMode == VyraInterfaceMode.DYNAMIC) {
+          draftMode = VyraInterfaceMode.CLASSIC
+        }
+        if (draftDynamicColorMode == VyraDynamicColorMode.ALBUM_ART) {
+          draftDynamicColorMode = VyraDynamicColorMode.FIXED
+        }
+      }
+      VyraThemeMode.AMOLED -> {
+        draftDarkMode = DarkMode.ON
+        draftMode = VyraInterfaceMode.AMOLED
+        if (draftDynamicColorMode == VyraDynamicColorMode.ALBUM_ART) {
+          draftDynamicColorMode = VyraDynamicColorMode.FIXED
+        }
+      }
+      VyraThemeMode.DYNAMIC -> {
+        draftMode = VyraInterfaceMode.DYNAMIC
+        draftDynamicColorMode = VyraDynamicColorMode.ALBUM_ART
+      }
+    }
+  }
+
   val cancelPreview: () -> Unit = {
     draftPreset = persistedPreset
+    draftDarkMode = persistedDarkMode
     draftMode = VyraInterfaceMode.fromId(persistedModeId)
     draftAccentInt = persistedThemeColorInt
     draftCornerRadius = persistedCornerRadius
@@ -360,11 +458,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     draftIconStyle = persistedIconStyle
     draftAnimationsEnabled = persistedAnimationsEnabled
     draftAnimationSpeed = persistedAnimationSpeed
+    draftAnimationLevel = VyraAnimationLevel.fromId(persistedAnimationLevelId)
     draftReducedMotion = persistedReducedMotion
     Toast.makeText(context, "Preview discarded", Toast.LENGTH_SHORT).show()
   }
 
   val resetToPresetDefaults: () -> Unit = {
+    draftDarkMode = if (draftPreset.isDark) DarkMode.ON else DarkMode.OFF
     draftMode = VyraInterfaceMode.CLASSIC
     draftAccentInt = draftPreset.accent.toArgb()
     draftCornerRadius = draftPreset.defaultCornerRadius
@@ -377,6 +477,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     draftIconStyle = "rounded"
     draftAnimationsEnabled = true
     draftAnimationSpeed = 1f
+    draftAnimationLevel = VyraAnimationLevel.BALANCED
     draftReducedMotion = false
     Toast.makeText(context, "Reset to ${draftPreset.name} defaults", Toast.LENGTH_SHORT).show()
   }
@@ -400,6 +501,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     onPersistedIconStyleChange(draftIconStyle)
     onPersistedAnimationsEnabledChange(draftAnimationsEnabled)
     onPersistedAnimationSpeedChange(draftAnimationSpeed)
+    onPersistedAnimationLevelChange(draftAnimationLevel.id)
     onPersistedReducedMotionChange(draftReducedMotion)
 
     onNothingThemeChange(effectiveSystem == VyraDesignSystem.NOTHING)
@@ -408,8 +510,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     onIosThemeChange(draftMode == VyraInterfaceMode.IOS || effectiveSystem == VyraDesignSystem.IPHONE)
     onPureBlackChange(draftMode == VyraInterfaceMode.AMOLED)
     onDarkModeChange(
-      if (draftPreset.isDark || draftMode == VyraInterfaceMode.AMOLED) DarkMode.ON
-      else DarkMode.OFF,
+      if (draftMode == VyraInterfaceMode.AMOLED) DarkMode.ON else draftDarkMode,
     )
 
     val updatedRecent = (listOf(draftPreset.id) + recentIds.filter { it != draftPreset.id }).take(10)
@@ -439,22 +540,6 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
             preset.designSystem.label.lowercase().contains(q)
         }
       }
-    }
-
-  val customAccents =
-    remember {
-      listOf(
-        Color(0xFFE52038),
-        Color(0xFFF27D52),
-        Color(0xFFFF4D6D),
-        Color(0xFF007AFF),
-        Color(0xFF00E676),
-        Color(0xFF00F0FF),
-        Color(0xFFFF5E99),
-        Color(0xFF8B6BE8),
-        Color(0xFFD4AF37),
-        Color(0xFF14B8A6),
-      )
     }
 
   Scaffold(
@@ -578,12 +663,101 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
           LiveMultiScreenPreviewCard(
             previewState = previewState,
+            previewDarkTheme = previewDarkTheme,
             accentColorOverride =
               if (draftDynamicColorMode == VyraDynamicColorMode.CUSTOM) Color(draftAccentInt)
               else null,
             activeTab = previewTab,
             isApplied = !hasPendingChanges && draftPreset.id == persistedPresetId,
           )
+        }
+      }
+
+      // 1b. THEME MODE SELECTOR (Dark / Light / System / AMOLED / Dynamic)
+      item {
+        VyraThemedCard(modifier = Modifier.fillMaxWidth()) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "Theme Mode",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = activeThemeMode.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+              )
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              items(VyraThemeMode.entries) { mode ->
+                val selected = activeThemeMode == mode
+                val containerColor by
+                  animateColorAsState(
+                    targetValue =
+                      if (selected) MaterialTheme.colorScheme.primaryContainer
+                      else MaterialTheme.colorScheme.surfaceContainer,
+                    animationSpec = tween(220),
+                    label = "modeBg",
+                  )
+                val borderColor by
+                  animateColorAsState(
+                    targetValue =
+                      if (selected) MaterialTheme.colorScheme.primary
+                      else MaterialTheme.colorScheme.outlineVariant,
+                    animationSpec = tween(220),
+                    label = "modeBorder",
+                  )
+                val modeIcon =
+                  when (mode) {
+                    VyraThemeMode.DARK -> Icons.Rounded.DarkMode
+                    VyraThemeMode.LIGHT -> Icons.Rounded.LightMode
+                    VyraThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                    VyraThemeMode.AMOLED -> Icons.Rounded.Contrast
+                    VyraThemeMode.DYNAMIC -> Icons.Rounded.AutoAwesome
+                  }
+                Surface(
+                  shape = RoundedCornerShape(16.dp),
+                  color = containerColor,
+                  border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+                  modifier =
+                    Modifier.clip(RoundedCornerShape(16.dp))
+                      .clickable { selectThemeMode(mode) },
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  ) {
+                    Icon(
+                      imageVector = modeIcon,
+                      contentDescription = null,
+                      tint =
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                      modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                      text = mode.label,
+                      style = MaterialTheme.typography.labelLarge,
+                      fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                      color =
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                  }
+                }
+              }
+            }
+          }
         }
       }
 
@@ -775,36 +949,201 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               }
             }
 
-            if (draftDynamicColorMode == VyraDynamicColorMode.CUSTOM) {
-              Text(
-                text = "Custom Accent Swatches",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-              LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(customAccents) { color ->
-                  val isSelected = draftAccentInt == color.toArgb()
-                  Box(
+            if (draftDynamicColorMode == VyraDynamicColorMode.CUSTOM || draftDynamicColorMode == VyraDynamicColorMode.FIXED) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = "VYRA Accent Palette",
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilterChip(
+                  selected = showCustomColorPicker,
+                  onClick = {
+                    showCustomColorPicker = !showCustomColorPicker
+                    if (showCustomColorPicker) {
+                      draftDynamicColorMode = VyraDynamicColorMode.CUSTOM
+                    }
+                  },
+                  label = { Text("Custom Color", style = MaterialTheme.typography.labelSmall) },
+                  leadingIcon = {
+                    Icon(
+                      Icons.Rounded.Palette,
+                      contentDescription = null,
+                      modifier = Modifier.size(15.dp),
+                    )
+                  },
+                )
+              }
+
+              LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(VyraOfficialAccents, key = { it.id }) { swatch ->
+                  val colorArgb = swatch.color.toArgb()
+                  val isSelected =
+                    draftDynamicColorMode == VyraDynamicColorMode.CUSTOM &&
+                      draftAccentInt == colorArgb
+                  val checkTint =
+                    if (swatch.color.luminance() > 0.45f) Color(0xFF0E0E10) else Color.White
+                  Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color =
+                      if (isSelected) swatch.color.copy(alpha = 0.16f)
+                      else MaterialTheme.colorScheme.surfaceContainer,
+                    border =
+                      BorderStroke(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color =
+                          if (isSelected) swatch.color
+                          else MaterialTheme.colorScheme.outlineVariant,
+                      ),
                     modifier =
-                      Modifier.size(38.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                        .border(
-                          width = if (isSelected) 3.dp else 1.dp,
-                          color =
-                            if (isSelected) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.outlineVariant,
-                          shape = CircleShape,
-                        )
-                        .clickable { draftAccentInt = color.toArgb() },
-                    contentAlignment = Alignment.Center,
+                      Modifier.clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                          draftDynamicColorMode = VyraDynamicColorMode.CUSTOM
+                          draftAccentInt = colorArgb
+                        },
                   ) {
-                    if (isSelected) {
-                      Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
+                    Row(
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                      Box(
+                        modifier =
+                          Modifier.size(22.dp)
+                            .clip(CircleShape)
+                            .background(swatch.color),
+                        contentAlignment = Alignment.Center,
+                      ) {
+                        if (isSelected) {
+                          Icon(
+                            Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = checkTint,
+                            modifier = Modifier.size(14.dp),
+                          )
+                        }
+                      }
+                      Text(
+                        text = swatch.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                      )
+                    }
+                  }
+                }
+              }
+
+              AnimatedVisibility(visible = showCustomColorPicker) {
+                val hsl =
+                  remember(draftAccentInt) {
+                    FloatArray(3).also { ColorUtils.colorToHSL(draftAccentInt, it) }
+                  }
+                var hue by remember(draftAccentInt) { mutableFloatStateOf(hsl[0]) }
+                var sat by remember(draftAccentInt) { mutableFloatStateOf(hsl[1].coerceIn(0f, 1f)) }
+                var light by
+                  remember(draftAccentInt) { mutableFloatStateOf(hsl[2].coerceIn(0.15f, 0.85f)) }
+
+                val applyHsl: (Float, Float, Float) -> Unit = { h, s, l ->
+                  val argb = ColorUtils.HSLToColor(floatArrayOf(h, s, l))
+                  draftDynamicColorMode = VyraDynamicColorMode.CUSTOM
+                  draftAccentInt = argb
+                  customHexInput = String.format("#%06X", 0xFFFFFF and argb)
+                }
+
+                Surface(
+                  shape = RoundedCornerShape(18.dp),
+                  color = MaterialTheme.colorScheme.surfaceContainer,
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                  modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                  Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                  ) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                      Box(
+                        modifier =
+                          Modifier.size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(draftAccentInt))
+                            .border(
+                              1.dp,
+                              MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                              RoundedCornerShape(14.dp),
+                            ),
+                      )
+                      OutlinedTextField(
+                        value = customHexInput,
+                        onValueChange = { raw ->
+                          customHexInput = raw.take(7)
+                          val cleaned = raw.trim().removePrefix("#")
+                          if (cleaned.length == 6 && cleaned.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                            val parsed = (0xFF000000.toInt() or cleaned.toInt(16))
+                            draftDynamicColorMode = VyraDynamicColorMode.CUSTOM
+                            draftAccentInt = parsed
+                          }
+                        },
+                        label = { Text("Hex Color") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f),
+                      )
+                    }
+
+                    Column {
+                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Hue", style = MaterialTheme.typography.labelSmall)
+                        Text("${hue.toInt()}°", style = MaterialTheme.typography.labelSmall)
+                      }
+                      Slider(
+                        value = hue,
+                        onValueChange = {
+                          hue = it
+                          applyHsl(it, sat, light)
+                        },
+                        valueRange = 0f..360f,
+                        colors = SliderDefaults.colors(thumbColor = Color(draftAccentInt), activeTrackColor = Color(draftAccentInt)),
+                      )
+                    }
+
+                    Column {
+                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Saturation", style = MaterialTheme.typography.labelSmall)
+                        Text("${(sat * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                      }
+                      Slider(
+                        value = sat,
+                        onValueChange = {
+                          sat = it
+                          applyHsl(hue, it, light)
+                        },
+                        valueRange = 0f..1f,
+                        colors = SliderDefaults.colors(thumbColor = Color(draftAccentInt), activeTrackColor = Color(draftAccentInt)),
+                      )
+                    }
+
+                    Column {
+                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Lightness", style = MaterialTheme.typography.labelSmall)
+                        Text("${(light * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                      }
+                      Slider(
+                        value = light,
+                        onValueChange = {
+                          light = it
+                          applyHsl(hue, sat, it)
+                        },
+                        valueRange = 0.15f..0.85f,
+                        colors = SliderDefaults.colors(thumbColor = Color(draftAccentInt), activeTrackColor = Color(draftAccentInt)),
                       )
                     }
                   }
@@ -945,6 +1284,26 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               fontWeight = FontWeight.Bold,
             )
 
+            Text(
+              text = "Animation Level",
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              items(VyraAnimationLevel.entries) { level ->
+                FilterChip(
+                  selected = draftAnimationLevel == level,
+                  onClick = { draftAnimationLevel = level },
+                  label = { Text(level.label) },
+                )
+              }
+            }
+            Text(
+              text = draftAnimationLevel.description,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
@@ -972,7 +1331,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                 value = draftAnimationSpeed,
                 onValueChange = { draftAnimationSpeed = it },
                 valueRange = 0.5f..2.0f,
-                enabled = draftAnimationsEnabled && !draftReducedMotion,
+                enabled =
+                  draftAnimationsEnabled &&
+                    !draftReducedMotion &&
+                    draftAnimationLevel != VyraAnimationLevel.OFF,
               )
             }
           }
@@ -1060,6 +1422,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
                       .put("playerLayout", draftPlayerLayout.id)
                       .put("dynamicMode", draftDynamicColorMode.id)
                       .put("iconStyle", draftIconStyle)
+                      .put("animationLevel", draftAnimationLevel.id)
+                      .put("darkMode", draftDarkMode.name)
                       .toString(2)
                   val clipboard =
                     context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1166,6 +1530,14 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               draftPlayerLayout = VyraPlayerLayout.fromId(obj.optString("playerLayout", VyraPlayerLayout.AUTO.id))
               draftDynamicColorMode = VyraDynamicColorMode.fromId(obj.optString("dynamicMode", VyraDynamicColorMode.FIXED.id))
               draftIconStyle = obj.optString("iconStyle", "rounded")
+              if (obj.has("animationLevel")) {
+                draftAnimationLevel = VyraAnimationLevel.fromId(obj.optString("animationLevel", VyraAnimationLevel.BALANCED.id))
+              }
+              if (obj.has("darkMode")) {
+                runCatching { DarkMode.valueOf(obj.getString("darkMode")) }
+                  .getOrNull()
+                  ?.let { draftDarkMode = it }
+              }
             }.onSuccess {
               showImportDialog = false
               importJsonText = ""
@@ -1192,12 +1564,13 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 @Composable
 private fun LiveMultiScreenPreviewCard(
   previewState: VyraThemeRuntimeState,
+  previewDarkTheme: Boolean,
   accentColorOverride: Color?,
   activeTab: ThemePreviewScreenTab,
   isApplied: Boolean,
 ) {
   echomusicTheme(
-    darkTheme = previewState.preset.isDark,
+    darkTheme = previewDarkTheme,
     pureBlack = previewState.isAmoledMode,
     isNothingTheme = previewState.isNothingSystem,
     isIosTheme = previewState.isIosMode,

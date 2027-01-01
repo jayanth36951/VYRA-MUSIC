@@ -31,6 +31,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -135,11 +136,77 @@ sealed class ListenTogetherEvent {
 
   data class ServerError(val code: String, val message: String) : ListenTogetherEvent()
 
-  data class ChatMessageReceived(val payload: ChatMessagePayload) : ListenTogetherEvent()
+  data class ChatMessageReceived(
+    val payload: ChatMessagePayload,
+    val messageId: String? = null,
+  ) : ListenTogetherEvent()
+
+  data class ChatEditReceived(
+    val targetId: String,
+    val senderId: String,
+    val newText: String,
+    val editedAt: Long,
+  ) : ListenTogetherEvent()
+
+  data class ChatDeleteReceived(
+    val targetId: String,
+    val senderId: String,
+    val deletedAt: Long,
+  ) : ListenTogetherEvent()
+
+  data class ReactionReceived(val reaction: LiveRoomReaction) : ListenTogetherEvent()
 
   data class LocalSuggestionApproved(val payload: SuggestionReceivedPayload) : ListenTogetherEvent()
 
   data class RoomSettingsChanged(val allowParticipantControl: Boolean) : ListenTogetherEvent()
+}
+
+data class LiveRoomReaction(
+  val id: Long,
+  val userId: String,
+  val username: String,
+  val emoji: String,
+  val timestamp: Long,
+  val isSelf: Boolean = false,
+)
+
+internal object ListenTogetherMarkers {
+  const val REACTION_PREFIX = "\u200B[REACT:"
+  const val REACTION_SUFFIX = "]\u200B"
+  const val REPLY_PREFIX = "\u200B[RPLY:"
+  const val REPLY_SUFFIX = "]\u200B"
+
+  fun encodeReaction(emoji: String): String = "$REACTION_PREFIX${emoji.trim()}$REACTION_SUFFIX"
+
+  fun decodeReaction(raw: String): String? {
+    if (!raw.startsWith(REACTION_PREFIX) || !raw.endsWith(REACTION_SUFFIX)) return null
+    val emoji = raw.removePrefix(REACTION_PREFIX).removeSuffix(REACTION_SUFFIX).trim()
+    return emoji.takeIf { it.isNotEmpty() && it.length <= 16 }
+  }
+
+  fun encodeReply(replyTo: RepliedMessage, message: String): String {
+    val metadata = "${replyTo.username}|${replyTo.message}"
+    val encoded = Base64.encodeToString(metadata.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    return "$REPLY_PREFIX$encoded$REPLY_SUFFIX$message"
+  }
+
+  fun decodeReply(raw: String): Pair<RepliedMessage?, String> {
+    if (!raw.startsWith(REPLY_PREFIX)) return null to raw
+    val endIdx = raw.indexOf(REPLY_SUFFIX)
+    if (endIdx == -1) return null to raw
+    return try {
+      val encoded = raw.substring(REPLY_PREFIX.length, endIdx)
+      val decoded = String(Base64.decode(encoded, Base64.NO_WRAP), Charsets.UTF_8)
+      val parts = decoded.split("|", limit = 2)
+      if (parts.size == 2) {
+        RepliedMessage(parts[0], parts[1]) to raw.substring(endIdx + REPLY_SUFFIX.length)
+      } else {
+        null to raw
+      }
+    } catch (_: Exception) {
+      null to raw
+    }
+  }
 }
 
 @Singleton
@@ -351,7 +418,11 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
     encodeDefaults = true
   }
 
+  private val _supportsChat = MutableStateFlow(true)
+  val supportsChat: StateFlow<Boolean> = _supportsChat.asStateFlow()
+
   private val codec = MessageCodec(MessageFormat.JSON, false)
+  private val reactionIdGen = AtomicLong(1L)
 
   @Volatile private var webSocket: WebSocket? = null
   private var pingJob: Job? = null
@@ -396,7 +467,10 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
       .build()
 
   private fun getServerUrl(): String {
-    return context.dataStore.get(ListenTogetherServerUrlKey, DEFAULT_SERVER_URL)
+    return context.dataStore.get(
+      ListenTogetherServerUrlKey,
+      ListenTogetherServers.defaultServerUrl,
+    )
   }
 
   private fun calculateBackoffDelay(attempt: Int): Long {
@@ -440,6 +514,7 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
 
     codec.format = MessageFormat.JSON
     codec.compressionEnabled = false
+    _supportsChat.value = true
 
     val request = Request.Builder().url(serverUrl).build()
 
@@ -802,7 +877,9 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
       if (detectedFormat == MessageFormat.PROTOBUF && codec.format == MessageFormat.JSON) {
         codec.format = MessageFormat.PROTOBUF
         codec.compressionEnabled = true
-        log(LogLevel.INFO, "Upgraded to Protobuf", "with compression")
+        // Metrolist's Protobuf-only server rejects `chat` frames with unknown_message_type/invalid_message.
+        _supportsChat.value = false
+        log(LogLevel.INFO, "Upgraded to Protobuf", "with compression (chat disabled for this server)")
       }
 
       val (msgType, payloadBytes) = codec.decode(data)
@@ -1141,6 +1218,12 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
           val payload =
             codec.decodePayload(msgType, payloadBytes, detectedFormat) as? ErrorPayload ?: return
           log(LogLevel.ERROR, "Server error", "${payload.code}: ${payload.message}")
+          if (
+            payload.code == "unknown_message_type" &&
+              payload.message.contains("chat", ignoreCase = true)
+          ) {
+            _supportsChat.value = false
+          }
 
           when (payload.code) {
             "session_not_found" -> {
@@ -1253,30 +1336,64 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
           }
         }
         MessageTypes.CHAT -> {
-          var payload =
+          val payload =
             codec.decodePayload(msgType, payloadBytes, detectedFormat) as? ChatMessagePayload
               ?: return
 
-          if (payload.message.startsWith("\u200B[RPLY:")) {
-            try {
-              val endIdx = payload.message.indexOf("]\u200B")
-              if (endIdx != -1) {
-                val encoded = payload.message.substring(7, endIdx)
-                val decoded = String(Base64.decode(encoded, Base64.NO_WRAP))
-                val parts = decoded.split("|", limit = 2)
-                if (parts.size == 2) {
-                  val replyTo = RepliedMessage(parts[0], parts[1])
-                  val actualMessage = payload.message.substring(endIdx + 2)
-                  payload = payload.copy(message = actualMessage, replyTo = replyTo)
-                }
+          val serverTs = payload.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+          when (val decoded = LiveRoomChatCodec.decode(payload.message, payload.replyTo)) {
+            is WireChatEvent.Reaction -> {
+              val reaction =
+                LiveRoomReaction(
+                  id = reactionIdGen.getAndIncrement(),
+                  userId = payload.userId,
+                  username = payload.username,
+                  emoji = decoded.emoji,
+                  timestamp = serverTs,
+                  isSelf = payload.userId == _userId.value,
+                )
+              log(LogLevel.INFO, "Reaction received", "${payload.username}: ${decoded.emoji}")
+              scope.launch { _events.emit(ListenTogetherEvent.ReactionReceived(reaction)) }
+            }
+            is WireChatEvent.EditMessage -> {
+              val editedAt = if (serverTs > 0L) serverTs else decoded.editedAt
+              log(LogLevel.INFO, "Chat edit received", "From: ${payload.username}, target=${decoded.targetId}")
+              scope.launch {
+                _events.emit(
+                  ListenTogetherEvent.ChatEditReceived(
+                    targetId = decoded.targetId,
+                    senderId = payload.userId,
+                    newText = decoded.newText,
+                    editedAt = editedAt,
+                  ),
+                )
               }
-            } catch (e: Exception) {
-              log(LogLevel.WARNING, "Failed to decode embedded reply", e.message)
+            }
+            is WireChatEvent.DeleteMessage -> {
+              log(LogLevel.INFO, "Chat delete received", "From: ${payload.username}, target=${decoded.targetId}")
+              scope.launch {
+                _events.emit(
+                  ListenTogetherEvent.ChatDeleteReceived(
+                    targetId = decoded.targetId,
+                    senderId = payload.userId,
+                    deletedAt = serverTs,
+                  ),
+                )
+              }
+            }
+            is WireChatEvent.NewMessage -> {
+              val cleanedPayload = payload.copy(message = decoded.text, replyTo = decoded.replyTo)
+              log(LogLevel.INFO, "Chat message received", "From: ${payload.username}")
+              scope.launch {
+                _events.emit(
+                  ListenTogetherEvent.ChatMessageReceived(
+                    payload = cleanedPayload,
+                    messageId = decoded.id,
+                  ),
+                )
+              }
             }
           }
-
-          log(LogLevel.INFO, "Chat message received", "From: ${payload.username}")
-          scope.launch { _events.emit(ListenTogetherEvent.ChatMessageReceived(payload)) }
         }
         MessageTypes.ROOM_SETTINGS_CHANGED -> {
           val payload =
@@ -1302,8 +1419,8 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
     }
   }
 
-  private inline fun <reified T> sendMessage(type: String, payload: T?) {
-    try {
+  private inline fun <reified T> sendMessage(type: String, payload: T?): Boolean {
+    return try {
       val data = codec.encode(type, payload)
       log(LogLevel.DEBUG, "Sending message", "$type (${codec.format.name})")
 
@@ -1311,8 +1428,25 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
       if (!success) {
         log(LogLevel.ERROR, "Failed to send message", type)
       }
+      success
     } catch (e: Exception) {
       log(LogLevel.ERROR, "Error encoding message", "$type: ${e.message}")
+      false
+    }
+  }
+
+  private fun sendJsonMessage(type: String, payload: Any?): Boolean {
+    return try {
+      val jsonText = codec.encodeJsonFrame(type, payload).decodeToString()
+      log(LogLevel.DEBUG, "Sending message", "$type (JSON)")
+      val success = webSocket?.send(jsonText) ?: false
+      if (!success) {
+        log(LogLevel.ERROR, "Failed to send message", type)
+      }
+      success
+    } catch (e: Exception) {
+      log(LogLevel.ERROR, "Error encoding JSON message", "$type: ${e.message}")
+      false
     }
   }
 
@@ -1475,22 +1609,74 @@ class ListenTogetherClient @Inject constructor(private val context: Context) {
     )
   }
 
-  fun sendChatMessage(message: String, replyTo: RepliedMessage? = null) {
+  fun sendChatMessage(
+    message: String,
+    replyTo: RepliedMessage? = null,
+    messageId: String = LiveRoomChatCodec.newMessageId(),
+  ): Boolean {
     if (!isInRoom) {
       log(LogLevel.ERROR, "Cannot send chat message", "Not in room")
-      return
+      return false
     }
+    if (!_supportsChat.value) {
+      log(LogLevel.WARNING, "Cannot send chat message", "Server does not support chat")
+      return false
+    }
+    val trimmed = message.trim()
+    if (trimmed.isEmpty()) return false
 
-    val finalMessage =
-      if (replyTo != null) {
-        val metadata = "${replyTo.username}|${replyTo.message}"
-        val encoded = Base64.encodeToString(metadata.toByteArray(), Base64.NO_WRAP)
-        "\u200B[RPLY:$encoded]\u200B$message"
-      } else {
-        message
-      }
+    val finalMessage = LiveRoomChatCodec.encodeNewMessage(messageId, trimmed, replyTo)
+    return sendJsonMessage(MessageTypes.CHAT, ChatPayload(finalMessage, replyTo))
+  }
 
-    sendMessage(MessageTypes.CHAT, ChatPayload(finalMessage, replyTo))
+  fun editChatMessage(
+    messageId: String,
+    newText: String,
+    editedAtMs: Long = System.currentTimeMillis(),
+  ): Boolean {
+    if (!isInRoom) {
+      log(LogLevel.ERROR, "Cannot edit chat message", "Not in room")
+      return false
+    }
+    if (!_supportsChat.value) {
+      log(LogLevel.WARNING, "Cannot edit chat message", "Server does not support chat")
+      return false
+    }
+    val trimmed = newText.trim()
+    if (messageId.isBlank() || trimmed.isEmpty()) return false
+    val wire = LiveRoomChatCodec.encodeEditMessage(messageId, editedAtMs, trimmed)
+    return sendJsonMessage(MessageTypes.CHAT, ChatPayload(wire, null))
+  }
+
+  fun deleteChatMessage(messageId: String): Boolean {
+    if (!isInRoom) {
+      log(LogLevel.ERROR, "Cannot delete chat message", "Not in room")
+      return false
+    }
+    if (!_supportsChat.value) {
+      log(LogLevel.WARNING, "Cannot delete chat message", "Server does not support chat")
+      return false
+    }
+    if (messageId.isBlank()) return false
+    val wire = LiveRoomChatCodec.encodeDeleteMessage(messageId)
+    return sendJsonMessage(MessageTypes.CHAT, ChatPayload(wire, null))
+  }
+
+  fun sendReaction(emoji: String): Boolean {
+    if (!isInRoom) {
+      log(LogLevel.ERROR, "Cannot send reaction", "Not in room")
+      return false
+    }
+    if (!_supportsChat.value) {
+      log(LogLevel.WARNING, "Cannot send reaction", "Server does not support chat/reactions")
+      return false
+    }
+    val cleanEmoji = emoji.trim()
+    if (cleanEmoji.isEmpty()) return false
+    return sendJsonMessage(
+      MessageTypes.CHAT,
+      ChatPayload(LiveRoomChatCodec.encodeReaction(cleanEmoji), null),
+    )
   }
 
   fun sendBufferReady(trackId: String) {
